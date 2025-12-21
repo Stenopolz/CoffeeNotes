@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "c0496909e2f6d2f4447b0484ef046750",
+    "identityHash": "65b717466b2e0ecae4c5c757a8b13fd4",
     "entities": [
       {
         "tableName": "coffee",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `origin` TEXT NOT NULL, `roaster` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `origin` TEXT NOT NULL, `roaster` TEXT NOT NULL, `rating` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -30,6 +30,12 @@
             "fieldPath": "roaster",
             "columnName": "roaster",
             "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rating",
+            "columnName": "rating",
+            "affinity": "INTEGER",
             "notNull": true
           }
         ],
@@ -109,7 +115,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c0496909e2f6d2f4447b0484ef046750')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '65b717466b2e0ecae4c5c757a8b13fd4')"
     ]
   }
 }

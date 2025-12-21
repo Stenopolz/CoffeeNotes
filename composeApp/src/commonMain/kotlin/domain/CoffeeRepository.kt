@@ -98,7 +98,8 @@ class CoffeeRepositoryImpl(
             id = this.id,
             title = this.title,
             origin = this.origin,
-            roaster = this.roaster
+            roaster = this.roaster,
+            rating = this.rating
         )
     }
 
@@ -107,7 +108,8 @@ class CoffeeRepositoryImpl(
             id = this.id,
             title = this.title,
             origin = this.origin,
-            roaster = this.roaster
+            roaster = this.roaster,
+            rating = this.rating
         )
     }
 

@@ -16,13 +16,15 @@ class EditCoffeeScreenModel(
         title: String,
         origin: String,
         roaster: String,
+        rating: String,
     ) {
         screenModelScope.launch {
             repository.updateCoffee(
                 coffee = coffee.copy(
                     title = title,
                     origin = origin,
-                    roaster = roaster
+                    roaster = roaster,
+                    rating = rating.toIntOrNull() ?: 0,
                 )
             )
 

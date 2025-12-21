@@ -5,4 +5,5 @@ data class Coffee(
     val title: String,
     val origin: String,
     val roaster: String,
+    val rating: Int,
 )

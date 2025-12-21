@@ -15,6 +15,7 @@ class AddCoffeeScreenModel(
         title: String,
         origin: String,
         roaster: String,
+        rating: String,
     ) {
         screenModelScope.launch {
             repository.addCoffee(
@@ -22,7 +23,8 @@ class AddCoffeeScreenModel(
                     id = 0,
                     title = title,
                     origin = origin,
-                    roaster = roaster
+                    roaster = roaster,
+                    rating = rating.toIntOrNull() ?: 0,
                 )
             )
 
