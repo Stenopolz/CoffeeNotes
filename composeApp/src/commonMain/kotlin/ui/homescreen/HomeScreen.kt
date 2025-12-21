@@ -37,8 +37,8 @@ import cafe.adriel.voyager.koin.getScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import data.Coffee
-import ui.addcoffeescreen.AddCoffeeScreen
 import ui.coffeedetailsscreen.CoffeeDetailsScreen
+import ui.coffeeeditorscreen.CoffeeEditorScreen
 import ui.settingsscreen.SettingsScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,7 +55,7 @@ object HomeScreen : Screen {
 
         MainContent(
             navigateToDetails = { navigator push CoffeeDetailsScreen(it) },
-            navigateToAddNewCoffee = { navigator push AddCoffeeScreen() },
+            navigateToAddNewCoffee = { navigator push CoffeeEditorScreen() },
             navigateToSettings = { navigator push SettingsScreen() },
             screenModel = screenModel,
             coffeeList = coffeeList,

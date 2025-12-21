@@ -1,4 +1,4 @@
-package ui.addcoffeescreen
+package ui.coffeeeditorscreen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,23 +29,28 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.getScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import data.Coffee
 import org.koin.core.parameter.parametersOf
 
 @OptIn(ExperimentalMaterial3Api::class)
-class AddCoffeeScreen : Screen {
+class CoffeeEditorScreen(
+    private val coffee: Coffee? = null,
+) : Screen {
 
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
 
-        val screenModel = getScreenModel<AddCoffeeScreenModel> {
-            parametersOf({ navigator.pop() })
+        val screenModel = getScreenModel<CoffeeEditorScreenModel> {
+            parametersOf(coffee, { navigator.pop() })
         }
 
-        var title by remember { mutableStateOf("") }
-        var origin by remember { mutableStateOf("") }
-        var roaster by remember { mutableStateOf("") }
-        var rating by remember { mutableStateOf("0") }
+        val isEditMode = coffee != null
+
+        var title by remember { mutableStateOf(coffee?.title ?: "") }
+        var origin by remember { mutableStateOf(coffee?.origin ?: "") }
+        var roaster by remember { mutableStateOf(coffee?.roaster ?: "") }
+        var rating by remember { mutableStateOf(coffee?.rating?.toString() ?: "0") }
         val digitsPattern = remember { Regex("^\\d*\$") }
 
         Scaffold(
@@ -53,7 +58,7 @@ class AddCoffeeScreen : Screen {
                 TopAppBar(
                     title = {
                         Text(
-                            text = "Add new coffee",
+                            text = if (isEditMode) "Edit coffee" else "Add new coffee",
                             style = MaterialTheme.typography.headlineSmall
                         )
                     },
@@ -70,7 +75,7 @@ class AddCoffeeScreen : Screen {
                         IconButton(
                             modifier = Modifier,
                             onClick = {
-                                screenModel.createCoffee(title, origin, roaster, rating)
+                                screenModel.saveCoffee(title, origin, roaster, rating)
                             }
                         ) {
                             Icon(Icons.Filled.Save, contentDescription = "Save")
@@ -124,3 +129,4 @@ class AddCoffeeScreen : Screen {
         }
     }
 }
+

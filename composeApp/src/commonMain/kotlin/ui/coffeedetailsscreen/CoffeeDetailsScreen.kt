@@ -42,7 +42,7 @@ import data.Coffee
 import data.Recipe
 import org.koin.core.parameter.parametersOf
 import ui.addnewrecipescreen.AddNewRecipeScreen
-import ui.editcoffeescreen.EditCoffeeScreen
+import ui.coffeeeditorscreen.CoffeeEditorScreen
 import ui.editrecipescreen.EditRecipeScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,7 +90,7 @@ class CoffeeDetailsScreen(
                         }
                         IconButton(
                             onClick = {
-                                navigator push EditCoffeeScreen(coffee)
+                                navigator push CoffeeEditorScreen(displayedCoffee)
                             }
                         ) {
                             Icon(Icons.Filled.Edit, contentDescription = "Edit")
@@ -163,6 +163,13 @@ class CoffeeDetailsScreen(
                         vertical = 16.dp,
                     ),
                     text = "Roaster: ${displayedCoffee.roaster}",
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text(
+                    modifier = Modifier.padding(
+                        vertical = 16.dp,
+                    ),
+                    text = "Rating: ${displayedCoffee.rating}/10",
                     style = MaterialTheme.typography.titleLarge
                 )
             } ?: run {

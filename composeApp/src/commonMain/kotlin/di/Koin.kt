@@ -11,10 +11,9 @@ import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
-import ui.addcoffeescreen.AddCoffeeScreenModel
 import ui.addnewrecipescreen.AddNewRecipeScreenModel
 import ui.coffeedetailsscreen.CoffeeDetailsScreenModel
-import ui.editcoffeescreen.EditCoffeeScreenModel
+import ui.coffeeeditorscreen.CoffeeEditorScreenModel
 import ui.editrecipescreen.EditRecipeScreenModel
 import ui.homescreen.HomeScreenModel
 import ui.settingsscreen.SettingsScreenModel
@@ -68,12 +67,6 @@ val screenViewModels = module {
         )
     }
     factory { params ->
-        AddCoffeeScreenModel(
-            repository = get(),
-            navigateBack = params.get(),
-        )
-    }
-    factory { params ->
         EditRecipeScreenModel(
             recipe = params.get(),
             repository = get(),
@@ -82,8 +75,8 @@ val screenViewModels = module {
         )
     }
     factory { params ->
-        EditCoffeeScreenModel(
-            coffee = params.get(),
+        CoffeeEditorScreenModel(
+            coffee = params.getOrNull(),
             repository = get(),
             navigateBack = params.get(),
         )
