@@ -1,10 +1,11 @@
-package ui.editrecipescreen
+package ui.recipeeditorscreen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CopyAll
@@ -33,41 +34,48 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.getScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import data.Coffee
 import data.Recipe
 import kotlinx.coroutines.launch
 import org.koin.core.parameter.parametersOf
 
 @OptIn(ExperimentalMaterial3Api::class)
-class EditRecipeScreen(
-    private val recipe: Recipe
+class RecipeEditorScreen(
+    private val coffee: Coffee,
+    private val recipe: Recipe? = null,
 ) : Screen {
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
-        val screenModel = getScreenModel<EditRecipeScreenModel> {
+        val screenModel = getScreenModel<RecipeEditorScreenModel> {
             parametersOf(
+                coffee,
                 recipe,
                 { navigator.pop() },
-                { recipe: Recipe -> navigator.replace(EditRecipeScreen(recipe)) }
+                { recipe: Recipe -> navigator.replace(RecipeEditorScreen(coffee, recipe)) }
             )
         }
+
+        val isEditMode = recipe != null
         val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsState()
-        var showMenu by remember(recipe.id) { mutableStateOf(false) }
+        var showMenu by remember(recipe?.id) { mutableStateOf(false) }
         val snackbarHostState = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
 
-        var temperature by remember { mutableStateOf(recipe.temperature.toString()) }
-        var totalTime by remember { mutableStateOf(recipe.totalTimeSeconds.toString()) }
-        var grindSize by remember { mutableStateOf(recipe.grindSize.toString()) }
-        var waterAmount by remember { mutableStateOf(recipe.waterAmountGrams) }
-        var coffeeWeight by remember { mutableStateOf(recipe.weightGrams) }
-        var notes by remember { mutableStateOf(recipe.notes) }
-        var rating by remember { mutableStateOf(recipe.rating.toString()) }
+        var temperature by remember { mutableStateOf(recipe?.temperature?.toString() ?: "") }
+        var totalTime by remember { mutableStateOf(recipe?.totalTimeSeconds?.toString() ?: "") }
+        var grindSize by remember { mutableStateOf(recipe?.grindSize?.toString() ?: "") }
+        var waterAmount by remember { mutableStateOf(recipe?.waterAmountGrams ?: "") }
+        var coffeeWeight by remember { mutableStateOf(recipe?.weightGrams ?: "") }
+        var notes by remember { mutableStateOf(recipe?.notes ?: "") }
+        var rating by remember { mutableStateOf(recipe?.rating?.toString() ?: "") }
+        val digitsPattern = remember { Regex("^\\d*\$") }
 
         Scaffold(
             snackbarHost = {
@@ -77,7 +85,7 @@ class EditRecipeScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            text = "Edit Recipe",
+                            text = if (isEditMode) "Edit Recipe" else "New Recipe",
                             style = MaterialTheme.typography.headlineSmall
                         )
                     },
@@ -95,56 +103,61 @@ class EditRecipeScreen(
                             modifier = Modifier,
                             onClick = {
                                 screenModel.saveRecipe(
-                                    temperature = temperature.toInt(),
-                                    totalTime = totalTime.toInt(),
-                                    grindSize = grindSize.toInt(),
+                                    temperature = temperature.toIntOrNull() ?: 0,
+                                    totalTime = totalTime.toIntOrNull() ?: 0,
+                                    grindSize = grindSize.toIntOrNull() ?: 0,
                                     waterAmount = waterAmount,
                                     weight = coffeeWeight,
                                     notes = notes,
-                                    rating = rating.toInt()
+                                    rating = rating.toIntOrNull() ?: 0,
                                 )
                             }
                         ) {
                             Icon(Icons.Filled.Save, contentDescription = "Save")
                         }
-                        IconButton(
-                            modifier = Modifier,
-                            onClick = {
-                                showMenu = true
-                            }
-                        ) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = "More")
-                        }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(text = "Delete", modifier = Modifier.padding(start = 8.dp))
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Filled.Delete, contentDescription = "Delete")
-                                },
-                                onClick = screenModel::onDeleteClick
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "Duplicate",
-                                        modifier = Modifier.padding(start = 8.dp)
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Filled.CopyAll, contentDescription = "Duplicate")
-                                },
+                        if (isEditMode) {
+                            IconButton(
+                                modifier = Modifier,
                                 onClick = {
-                                    screenModel.onDuplicateClick()
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar("Editing duplicated recipe")
-                                    }
+                                    showMenu = true
                                 }
-                            )
+                            ) {
+                                Icon(Icons.Filled.MoreVert, contentDescription = "More")
+                            }
+                            DropdownMenu(
+                                expanded = showMenu,
+                                onDismissRequest = { showMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "Delete",
+                                            modifier = Modifier.padding(start = 8.dp)
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Delete, contentDescription = "Delete")
+                                    },
+                                    onClick = screenModel::onDeleteClick
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "Duplicate",
+                                            modifier = Modifier.padding(start = 8.dp)
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.CopyAll, contentDescription = "Duplicate")
+                                    },
+                                    onClick = {
+                                        screenModel.onDuplicateClick()
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("Editing duplicated recipe")
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 )
@@ -164,20 +177,41 @@ class EditRecipeScreen(
                 TextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = temperature,
-                    onValueChange = { temperature = it },
-                    label = { Text("Temperature (°C)") }
+                    onValueChange = {
+                        if (it.matches(digitsPattern)) {
+                            temperature = it
+                        }
+                    },
+                    label = { Text("Temperature (°C)") },
+                    keyboardOptions = KeyboardOptions.Default.copy(
+                        keyboardType = KeyboardType.Number
+                    ),
                 )
                 TextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = totalTime,
-                    onValueChange = { totalTime = it },
-                    label = { Text("Total Brew Time (s)") }
+                    onValueChange = {
+                        if (it.matches(digitsPattern)) {
+                            totalTime = it
+                        }
+                    },
+                    label = { Text("Total Brew Time (s)") },
+                    keyboardOptions = KeyboardOptions.Default.copy(
+                        keyboardType = KeyboardType.Number
+                    ),
                 )
                 TextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = grindSize,
-                    onValueChange = { grindSize = it },
-                    label = { Text("Grind Size") }
+                    onValueChange = {
+                        if (it.matches(digitsPattern)) {
+                            grindSize = it
+                        }
+                    },
+                    label = { Text("Grind Size") },
+                    keyboardOptions = KeyboardOptions.Default.copy(
+                        keyboardType = KeyboardType.Number
+                    ),
                 )
                 TextField(
                     modifier = Modifier.fillMaxWidth(),
@@ -200,8 +234,15 @@ class EditRecipeScreen(
                 TextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = rating,
-                    onValueChange = { rating = it },
-                    label = { Text("Rating (1-10)") }
+                    onValueChange = {
+                        if (it.matches(digitsPattern)) {
+                            rating = it
+                        }
+                    },
+                    label = { Text("Rating (1-10)") },
+                    keyboardOptions = KeyboardOptions.Default.copy(
+                        keyboardType = KeyboardType.Number
+                    ),
                 )
             }
         }
@@ -243,3 +284,4 @@ class EditRecipeScreen(
         )
     }
 }
+

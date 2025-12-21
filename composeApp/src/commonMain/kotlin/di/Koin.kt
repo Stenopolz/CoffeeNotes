@@ -11,11 +11,10 @@ import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
-import ui.addnewrecipescreen.AddNewRecipeScreenModel
 import ui.coffeedetailsscreen.CoffeeDetailsScreenModel
 import ui.coffeeeditorscreen.CoffeeEditorScreenModel
-import ui.editrecipescreen.EditRecipeScreenModel
 import ui.homescreen.HomeScreenModel
+import ui.recipeeditorscreen.RecipeEditorScreenModel
 import ui.settingsscreen.SettingsScreenModel
 
 expect fun platformModule(): Module
@@ -60,15 +59,9 @@ val screenViewModels = module {
         )
     }
     factory { params ->
-        AddNewRecipeScreenModel(
+        RecipeEditorScreenModel(
             coffee = params.get(),
-            repository = get(),
-            navigateBack = params.get(),
-        )
-    }
-    factory { params ->
-        EditRecipeScreenModel(
-            recipe = params.get(),
+            recipe = params.getOrNull(),
             repository = get(),
             navigateBack = params.get(),
             navigateForward = params.get(),

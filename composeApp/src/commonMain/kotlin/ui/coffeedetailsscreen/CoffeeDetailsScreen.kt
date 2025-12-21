@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,9 +42,8 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import data.Coffee
 import data.Recipe
 import org.koin.core.parameter.parametersOf
-import ui.addnewrecipescreen.AddNewRecipeScreen
 import ui.coffeeeditorscreen.CoffeeEditorScreen
-import ui.editrecipescreen.EditRecipeScreen
+import ui.recipeeditorscreen.RecipeEditorScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 class CoffeeDetailsScreen(
@@ -116,14 +116,11 @@ class CoffeeDetailsScreen(
                 item {
                     HorizontalDivider(color = MaterialTheme.colorScheme.primary)
                 }
-                itemsIndexed(recipeList) { index, recipe ->
+                items(recipeList) { recipe ->
                     RecipeRow(
                         recipe = recipe,
-                        onClick = { navigator push EditRecipeScreen(recipe) }
+                        onClick = { navigator push RecipeEditorScreen(coffee, recipe) }
                     )
-                    if (index < recipeList.lastIndex) {
-                        HorizontalDivider()
-                    }
                 }
             }
         }
@@ -160,7 +157,7 @@ class CoffeeDetailsScreen(
                 )
                 Text(
                     modifier = Modifier.padding(
-                        vertical = 16.dp,
+                        top = 16.dp,
                     ),
                     text = "Roaster: ${displayedCoffee.roaster}",
                     style = MaterialTheme.typography.titleLarge
@@ -201,7 +198,7 @@ class CoffeeDetailsScreen(
 
             IconButton(
                 onClick = {
-                    navigator push AddNewRecipeScreen(coffee)
+                    navigator push RecipeEditorScreen(coffee)
                 }
             ) {
                 Icon(
@@ -218,48 +215,50 @@ class CoffeeDetailsScreen(
         recipe: Recipe,
         onClick: () -> Unit,
     ) {
-        Row(
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(
-                modifier = Modifier.padding(
-                    vertical = 16.dp
-                )
+            Row(
+                modifier = Modifier
+                    .padding(8.dp)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                Column {
+                    Text(
+                        text = "Temperature: ${recipe.temperature}",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        modifier = Modifier.padding(
+                            top = 8.dp
+                        ),
+                        text = "Water Amount: ${recipe.waterAmountGrams} g",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        modifier = Modifier.padding(
+                            top = 8.dp
+                        ),
+                        text = "Coffee Amount: ${recipe.weightGrams} g",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        modifier = Modifier.padding(
+                            top = 8.dp
+                        ),
+                        text = "Grind Setting: ${recipe.grindSize}",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                }
                 Text(
-                    text = "Temperature: ${recipe.temperature}",
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Text(
-                    modifier = Modifier.padding(
-                        top = 8.dp
-                    ),
-                    text = "Water Amount: ${recipe.waterAmountGrams} g",
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Text(
-                    modifier = Modifier.padding(
-                        top = 8.dp
-                    ),
-                    text = "Coffee Amount: ${recipe.weightGrams} g",
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Text(
-                    modifier = Modifier.padding(
-                        top = 8.dp
-                    ),
-                    text = "Grind Setting: ${recipe.grindSize}",
+                    text = "Rating: ${recipe.rating}/10",
                     style = MaterialTheme.typography.titleSmall
                 )
             }
-            Text(
-                text = "Rating: ${recipe.rating}",
-                style = MaterialTheme.typography.titleSmall
-            )
         }
     }
 
