@@ -5,6 +5,17 @@ This is a Kotlin Multiplatform app targeting Android and iOS.
 It's created to track Coffee recipes for home baristas.
 All data is stored locally on the device. No cloud sync or account system.
 
+## Download an Android build
+
+The **Android debug APK** GitHub Actions workflow builds an installable debug APK
+for pushes and pull requests targeting `master`. You can also start it manually
+from the repository's **Actions** tab using **Run workflow**.
+
+Open a successful workflow run and download **CoffeeNotes-debug-&lt;run number&gt;**
+from **Artifacts**. Extract the ZIP and install the APK on an Android device
+(Android 7.0 / API 24 or newer). You may need to allow installing apps from
+unknown sources. Artifacts are retained for 30 days.
+
 # Technologies used:
 - Kotlin Multiplatform
 - Jetpack Compose for Android UI
