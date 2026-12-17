@@ -71,8 +71,12 @@ android {
         applicationId = "com.stenopolz.coffeenotes"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = providers.gradleProperty("releaseVersionCode").orElse("1").get().toInt().also {
+            require(it in 1..2100000000) { "releaseVersionCode must be between 1 and 2100000000" }
+        }
+        versionName = providers.gradleProperty("releaseVersionName").orElse("1.0").get().also {
+            require(it.isNotBlank()) { "releaseVersionName must not be blank" }
+        }
     }
     buildFeatures {
         compose = true
@@ -82,9 +86,20 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    signingConfigs {
+        providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull?.let { keystorePath ->
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").get()
+            }
+        }
+    }
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {
