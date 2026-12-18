@@ -1,4 +1,6 @@
 import androidx.compose.ui.window.ComposeUIViewController
-import di.initKoin
+import di.initAppKoin
 
-fun MainViewController() = ComposeUIViewController(configure = { initKoin() }) { App() }
+fun MainViewController() = ComposeUIViewController(
+    configure = { initAppKoin() }
+) { App() }

@@ -1,4 +1,4 @@
-package di
+package shared.di
 
 import androidx.room.RoomDatabase
 import database.CoffeeDatabase
