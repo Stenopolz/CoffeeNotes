@@ -2,11 +2,12 @@ package ui.homescreen
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.snapshotFlow
-import cafe.adriel.voyager.core.model.ScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import data.Coffee
 import domain.CoffeeRepository
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
@@ -15,14 +16,16 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class HomeScreenModel(
     private val repository: CoffeeRepository,
-) : ScreenModel {
+) : ViewModel() {
     val searchFieldState = TextFieldState()
 
     private val coffeeList = MutableStateFlow<List<Coffee>>(emptyList())
+    private var searchJob: Job? = null
 
     @OptIn(FlowPreview::class)
     fun onStart() {
-        screenModelScope.launch {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             snapshotFlow { searchFieldState.text }
                 .debounce(200.milliseconds)
                 .collect {
@@ -34,7 +37,7 @@ class HomeScreenModel(
     fun getCoffee(): StateFlow<List<Coffee>> = coffeeList
 
     fun searchCoffee(query: String) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             if (query.isNotBlank()) {
                 coffeeList.value = repository.searchCoffee(query)
             } else {

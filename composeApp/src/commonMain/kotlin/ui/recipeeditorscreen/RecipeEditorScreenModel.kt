@@ -1,21 +1,28 @@
 package ui.recipeeditorscreen
 
-import cafe.adriel.voyager.core.model.ScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import data.Coffee
 import data.Recipe
 import domain.CoffeeRepository
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 class RecipeEditorScreenModel(
     private val coffee: Coffee,
     private val recipe: Recipe?,
     private val repository: CoffeeRepository,
-    private val navigateBack: () -> Unit,
-    private val navigateForward: (Recipe) -> Unit,
-) : ScreenModel {
+) : ViewModel() {
+    sealed interface NavigationEvent {
+        data object Back : NavigationEvent
+        data class Replace(val recipe: Recipe) : NavigationEvent
+    }
+
+    private val navigationEvents = Channel<NavigationEvent>(Channel.BUFFERED)
+    val navigation = navigationEvents.receiveAsFlow()
     private val showDeleteConfirmationDialog = MutableStateFlow(false)
 
     fun saveRecipe(
@@ -27,7 +34,7 @@ class RecipeEditorScreenModel(
         notes: String,
         rating: Int,
     ) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             if (recipe != null) {
                 // Edit mode - update existing recipe
                 repository.updateRecipe(
@@ -57,7 +64,7 @@ class RecipeEditorScreenModel(
                 )
             }
 
-            navigateBack()
+            navigationEvents.send(NavigationEvent.Back)
         }
     }
 
@@ -66,11 +73,11 @@ class RecipeEditorScreenModel(
     }
 
     fun onConfirmDeleteClick() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             recipe?.let {
                 repository.removeRecipe(it)
             }
-            navigateBack()
+            navigationEvents.send(NavigationEvent.Back)
         }
     }
 
@@ -79,14 +86,14 @@ class RecipeEditorScreenModel(
     }
 
     fun onDuplicateClick() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             recipe?.let {
                 val newRecipe = repository.addRecipe(
                     recipe = it.copy(
                         id = 0
                     )
                 )
-                navigateForward(newRecipe)
+                navigationEvents.send(NavigationEvent.Replace(newRecipe))
             }
         }
     }

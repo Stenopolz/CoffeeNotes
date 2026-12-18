@@ -27,19 +27,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.koin.getScreenModel
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.back
 import coffeenotes.composeapp.generated.resources.cancel
@@ -64,22 +64,31 @@ import data.Recipe
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
+import org.koin.mp.KoinPlatform
 
 @OptIn(ExperimentalMaterial3Api::class)
 class RecipeEditorScreen(
     private val coffee: Coffee,
     private val recipe: Recipe? = null,
-) : Screen {
+    private val navigateBack: () -> Unit,
+    private val replaceRecipe: (Recipe) -> Unit,
+) {
     @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val screenModel = getScreenModel<RecipeEditorScreenModel> {
-            parametersOf(
-                coffee,
-                recipe,
-                { navigator.pop() },
-                { recipe: Recipe -> navigator.replace(RecipeEditorScreen(coffee, recipe)) }
-            )
+    fun Content() {
+        val screenModel = viewModel {
+            KoinPlatform.getKoin().get<RecipeEditorScreenModel> {
+                parametersOf(coffee, recipe)
+            }
+        }
+        val currentNavigateBack by rememberUpdatedState(navigateBack)
+        val currentReplaceRecipe by rememberUpdatedState(replaceRecipe)
+        LaunchedEffect(screenModel) {
+            screenModel.navigation.collect { event ->
+                when (event) {
+                    RecipeEditorScreenModel.NavigationEvent.Back -> currentNavigateBack()
+                    is RecipeEditorScreenModel.NavigationEvent.Replace -> currentReplaceRecipe(event.recipe)
+                }
+            }
         }
 
         val isEditMode = recipe != null
@@ -88,13 +97,13 @@ class RecipeEditorScreen(
         val snackbarHostState = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
 
-        var temperature by remember { mutableStateOf(recipe?.temperature?.toString() ?: "") }
-        var totalTime by remember { mutableStateOf(recipe?.totalTimeSeconds?.toString() ?: "") }
-        var grindSize by remember { mutableStateOf(recipe?.grindSize?.toString() ?: "") }
-        var waterAmount by remember { mutableStateOf(recipe?.waterAmountGrams ?: "") }
-        var coffeeWeight by remember { mutableStateOf(recipe?.weightGrams ?: "") }
-        var notes by remember { mutableStateOf(recipe?.notes ?: "") }
-        var rating by remember { mutableStateOf(recipe?.rating?.toString() ?: "") }
+        var temperature by rememberSaveable { mutableStateOf(recipe?.temperature?.toString() ?: "") }
+        var totalTime by rememberSaveable { mutableStateOf(recipe?.totalTimeSeconds?.toString() ?: "") }
+        var grindSize by rememberSaveable { mutableStateOf(recipe?.grindSize?.toString() ?: "") }
+        var waterAmount by rememberSaveable { mutableStateOf(recipe?.waterAmountGrams ?: "") }
+        var coffeeWeight by rememberSaveable { mutableStateOf(recipe?.weightGrams ?: "") }
+        var notes by rememberSaveable { mutableStateOf(recipe?.notes ?: "") }
+        var rating by rememberSaveable { mutableStateOf(recipe?.rating?.toString() ?: "") }
         val digitsPattern = remember { Regex("^\\d*\$") }
 
         Scaffold(
@@ -114,7 +123,7 @@ class RecipeEditorScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = {
-                                navigator.pop()
+                                navigateBack()
                             }
                         ) {
                             Icon(

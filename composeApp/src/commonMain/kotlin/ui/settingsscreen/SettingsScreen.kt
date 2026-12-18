@@ -23,47 +23,38 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.koin.getScreenModel
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
-import kotlinx.coroutines.launch
-import org.koin.core.parameter.parametersOf
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+import org.koin.mp.KoinPlatform
 
 @OptIn(ExperimentalMaterial3Api::class)
-class SettingsScreen : Screen {
+class SettingsScreen(private val navigateBack: () -> Unit) {
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
+    fun Content() {
         val snackbarHostState = remember { SnackbarHostState() }
-        val scope = rememberCoroutineScope()
-        val screenModel = getScreenModel<SettingsScreenModel> {
-            parametersOf(
-                { navigator.pop() },
-                { message: String ->
-                    scope.launch {
-                        snackbarHostState.showSnackbar(message)
-                    }
-                }
-            )
+        val screenModel = viewModel {
+            KoinPlatform.getKoin().get<SettingsScreenModel>()
         }
         val isLoading by screenModel.isLoading.collectAsState()
 
-        BackHandler(true) { screenModel.onBackPressed() }
+        LaunchedEffect(screenModel, snackbarHostState) {
+            screenModel.messageEvents.collect { snackbarHostState.showSnackbar(it) }
+        }
+
+        BackHandler(true) { if (!isLoading) navigateBack() }
 
         Scaffold(
             snackbarHost = {
@@ -79,7 +70,7 @@ class SettingsScreen : Screen {
                     },
                     navigationIcon = {
                         IconButton(
-                            onClick = screenModel::onBackPressed
+                            onClick = { if (!isLoading) navigateBack() }
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,

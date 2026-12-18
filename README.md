@@ -23,7 +23,7 @@ unknown sources. Artifacts are retained for 30 days.
 - Kotlin Multiplatform
 - Jetpack Compose for Android UI
 - Room for local database
-- [Voyager](https://github.com/adrielcafe/voyager) for navigation and screen management
+- [Navigation Compose](https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-navigation.html) for navigation and lifecycle-aware screen management
 - [Koin](https://github.com/InsertKoinIO/koin) for dependency injection
 - [FileKit](https://github.com/vinceglb/FileKit) for crossplatform file operations
 - [Kermit](https://github.com/touchlab/Kermit) for logging
