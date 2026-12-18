@@ -54,6 +54,7 @@ android {
 
 dependencies {
     implementation(projects.composeApp)
+    implementation(projects.shared)
     implementation(platform(libs.koin.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.ui)

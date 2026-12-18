@@ -1,49 +1,13 @@
 package di
 
-import androidx.room.RoomDatabase
-import database.CoffeeDatabase
-import database.CoffeeDatabase.Companion.getCoffeeDatabase
-import database.DatabaseBackupManager
-import database.DatabaseBackupManagerImpl
-import domain.CoffeeRepository
-import domain.CoffeeRepositoryImpl
-import org.koin.core.context.startKoin
-import org.koin.core.module.Module
-import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
+import org.koin.dsl.KoinAppDeclaration
+import shared.di.initKoin
 import ui.coffeedetailsscreen.CoffeeDetailsScreenModel
 import ui.coffeeeditorscreen.CoffeeEditorScreenModel
 import ui.homescreen.HomeScreenModel
 import ui.recipeeditorscreen.RecipeEditorScreenModel
 import ui.settingsscreen.SettingsScreenModel
-
-expect fun platformModule(): Module
-
-fun initKoin(config: KoinAppDeclaration? = null) =
-    startKoin {
-        config?.invoke(this)
-        modules(
-            platformModule(),
-            repositoryModule,
-            screenViewModels,
-        )
-    }
-
-val repositoryModule = module {
-    single<CoffeeRepository> {
-        CoffeeRepositoryImpl(
-            getDatabase = {
-                getCoffeeDatabase(get<RoomDatabase.Builder<CoffeeDatabase>>())
-            },
-        )
-    }
-
-    single<DatabaseBackupManager> {
-        DatabaseBackupManagerImpl(
-            coffeeRepository = get(),
-        )
-    }
-}
 
 val screenViewModels = module {
     factory {
@@ -81,4 +45,8 @@ val screenViewModels = module {
             showMessage = params.get(),
         )
     }
+}
+
+fun initAppKoin(config: KoinAppDeclaration? = null) {
+    initKoin(config = config, appModules = listOf(screenViewModels))
 }
