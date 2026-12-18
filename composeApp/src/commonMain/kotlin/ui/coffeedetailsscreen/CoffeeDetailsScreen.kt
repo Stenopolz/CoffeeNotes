@@ -222,7 +222,10 @@ class CoffeeDetailsScreen(
         ) {
             Row(
                 modifier = Modifier
-                    .padding(8.dp)
+                    .padding(
+                        vertical = 8.dp,
+                        horizontal = 16.dp,
+                    )
                     .fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween

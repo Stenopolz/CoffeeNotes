@@ -4,8 +4,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -93,7 +95,7 @@ object HomeScreen : Screen {
             },
             bottomBar = {
                 Box(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
                     contentAlignment = Alignment.Center
                 ) {
                     Button(
@@ -114,12 +116,9 @@ object HomeScreen : Screen {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(
-                        top = paddingValues.calculateTopPadding(),
-                        bottom = paddingValues.calculateBottomPadding(),
-                        start = 16.dp,
-                        end = 16.dp
-                    ),
+                    .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues)
+                    .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 stickyHeader {
@@ -181,7 +180,10 @@ object HomeScreen : Screen {
         ) {
             Column(
                 modifier = Modifier
-                    .padding(8.dp)
+                    .padding(
+                        horizontal = 16.dp,
+                        vertical = 8.dp,
+                    )
             ) {
                 Text(
                     text = coffee.title,
