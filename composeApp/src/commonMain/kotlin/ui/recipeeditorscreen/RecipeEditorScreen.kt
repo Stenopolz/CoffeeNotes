@@ -40,9 +40,29 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.getScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import coffeenotes.composeapp.generated.resources.Res
+import coffeenotes.composeapp.generated.resources.back
+import coffeenotes.composeapp.generated.resources.cancel
+import coffeenotes.composeapp.generated.resources.coffee_weight
+import coffeenotes.composeapp.generated.resources.delete
+import coffeenotes.composeapp.generated.resources.delete_recipe
+import coffeenotes.composeapp.generated.resources.delete_recipe_confirmation
+import coffeenotes.composeapp.generated.resources.duplicate
+import coffeenotes.composeapp.generated.resources.edit_recipe
+import coffeenotes.composeapp.generated.resources.editing_duplicated_recipe
+import coffeenotes.composeapp.generated.resources.grind_size
+import coffeenotes.composeapp.generated.resources.more
+import coffeenotes.composeapp.generated.resources.new_recipe
+import coffeenotes.composeapp.generated.resources.notes
+import coffeenotes.composeapp.generated.resources.rating_1_10
+import coffeenotes.composeapp.generated.resources.save
+import coffeenotes.composeapp.generated.resources.temperature_celsius
+import coffeenotes.composeapp.generated.resources.total_brew_time
+import coffeenotes.composeapp.generated.resources.water_amount
 import data.Coffee
 import data.Recipe
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,7 +105,9 @@ class RecipeEditorScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            text = if (isEditMode) "Edit Recipe" else "New Recipe",
+                            text = if (isEditMode) stringResource(Res.string.edit_recipe) else stringResource(
+                                Res.string.new_recipe
+                            ),
                             style = MaterialTheme.typography.headlineSmall
                         )
                     },
@@ -95,7 +117,10 @@ class RecipeEditorScreen(
                                 navigator.pop()
                             }
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(Res.string.back)
+                            )
                         }
                     },
                     actions = {
@@ -113,7 +138,10 @@ class RecipeEditorScreen(
                                 )
                             }
                         ) {
-                            Icon(Icons.Filled.Save, contentDescription = "Save")
+                            Icon(
+                                Icons.Filled.Save,
+                                contentDescription = stringResource(Res.string.save)
+                            )
                         }
                         if (isEditMode) {
                             IconButton(
@@ -122,7 +150,10 @@ class RecipeEditorScreen(
                                     showMenu = true
                                 }
                             ) {
-                                Icon(Icons.Filled.MoreVert, contentDescription = "More")
+                                Icon(
+                                    Icons.Filled.MoreVert,
+                                    contentDescription = stringResource(Res.string.more)
+                                )
                             }
                             DropdownMenu(
                                 expanded = showMenu,
@@ -131,29 +162,39 @@ class RecipeEditorScreen(
                                 DropdownMenuItem(
                                     text = {
                                         Text(
-                                            text = "Delete",
+                                            text = stringResource(Res.string.delete),
                                             modifier = Modifier.padding(start = 8.dp)
                                         )
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Filled.Delete, contentDescription = "Delete")
+                                        Icon(
+                                            Icons.Filled.Delete,
+                                            contentDescription = stringResource(Res.string.delete)
+                                        )
                                     },
                                     onClick = screenModel::onDeleteClick
                                 )
+                                val snackbarMessage =
+                                    stringResource(Res.string.editing_duplicated_recipe)
                                 DropdownMenuItem(
                                     text = {
                                         Text(
-                                            text = "Duplicate",
+                                            text = stringResource(Res.string.duplicate),
                                             modifier = Modifier.padding(start = 8.dp)
                                         )
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Filled.CopyAll, contentDescription = "Duplicate")
+                                        Icon(
+                                            Icons.Filled.CopyAll,
+                                            contentDescription = stringResource(Res.string.duplicate)
+                                        )
                                     },
                                     onClick = {
                                         screenModel.onDuplicateClick()
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Editing duplicated recipe")
+                                            snackbarHostState.showSnackbar(
+                                                message = snackbarMessage,
+                                            )
                                         }
                                     }
                                 )
@@ -182,7 +223,7 @@ class RecipeEditorScreen(
                             temperature = it
                         }
                     },
-                    label = { Text("Temperature (°C)") },
+                    label = { Text(stringResource(Res.string.temperature_celsius)) },
                     keyboardOptions = KeyboardOptions.Default.copy(
                         keyboardType = KeyboardType.Number
                     ),
@@ -195,7 +236,7 @@ class RecipeEditorScreen(
                             totalTime = it
                         }
                     },
-                    label = { Text("Total Brew Time (s)") },
+                    label = { Text(stringResource(Res.string.total_brew_time)) },
                     keyboardOptions = KeyboardOptions.Default.copy(
                         keyboardType = KeyboardType.Number
                     ),
@@ -208,7 +249,7 @@ class RecipeEditorScreen(
                             grindSize = it
                         }
                     },
-                    label = { Text("Grind Size") },
+                    label = { Text(stringResource(Res.string.grind_size)) },
                     keyboardOptions = KeyboardOptions.Default.copy(
                         keyboardType = KeyboardType.Number
                     ),
@@ -217,19 +258,19 @@ class RecipeEditorScreen(
                     modifier = Modifier.fillMaxWidth(),
                     value = waterAmount,
                     onValueChange = { waterAmount = it },
-                    label = { Text("Water Amount (g)") }
+                    label = { Text(stringResource(Res.string.water_amount)) }
                 )
                 TextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = coffeeWeight,
                     onValueChange = { coffeeWeight = it },
-                    label = { Text("Coffee Weight (g)") }
+                    label = { Text(stringResource(Res.string.coffee_weight)) }
                 )
                 TextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text("Notes") }
+                    label = { Text(stringResource(Res.string.notes)) }
                 )
                 TextField(
                     modifier = Modifier.fillMaxWidth(),
@@ -239,7 +280,7 @@ class RecipeEditorScreen(
                             rating = it
                         }
                     },
-                    label = { Text("Rating (1-10)") },
+                    label = { Text(stringResource(Res.string.rating_1_10)) },
                     keyboardOptions = KeyboardOptions.Default.copy(
                         keyboardType = KeyboardType.Number
                     ),
@@ -260,10 +301,10 @@ class RecipeEditorScreen(
         AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                Text(text = "Delete Recipe")
+                Text(text = stringResource(Res.string.delete_recipe))
             },
             text = {
-                Text("Are you sure you want to delete this recipe?")
+                Text(stringResource(Res.string.delete_recipe_confirmation))
             },
             confirmButton = {
                 Button(
@@ -271,14 +312,14 @@ class RecipeEditorScreen(
                         onConfirm()
                     }
                 ) {
-                    Text("Delete")
+                    Text(stringResource(Res.string.delete))
                 }
             },
             dismissButton = {
                 Button(
                     onClick = onDismiss
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(Res.string.cancel))
                 }
             }
         )

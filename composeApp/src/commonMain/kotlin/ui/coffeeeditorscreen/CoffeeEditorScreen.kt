@@ -31,6 +31,9 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import data.Coffee
 import org.koin.core.parameter.parametersOf
+import coffeenotes.composeapp.generated.resources.Res
+import coffeenotes.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 class CoffeeEditorScreen(
@@ -58,7 +61,7 @@ class CoffeeEditorScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            text = if (isEditMode) "Edit coffee" else "Add new coffee",
+                            text = if (isEditMode) stringResource(Res.string.edit_coffee) else stringResource(Res.string.add_new_coffee),
                             style = MaterialTheme.typography.headlineSmall
                         )
                     },
@@ -68,7 +71,7 @@ class CoffeeEditorScreen(
                                 navigator.pop()
                             }
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
                         }
                     },
                     actions = {
@@ -78,7 +81,7 @@ class CoffeeEditorScreen(
                                 screenModel.saveCoffee(title, origin, roaster, rating)
                             }
                         ) {
-                            Icon(Icons.Filled.Save, contentDescription = "Save")
+                            Icon(Icons.Filled.Save, contentDescription = stringResource(Res.string.save))
                         }
                     }
                 )
@@ -98,19 +101,19 @@ class CoffeeEditorScreen(
                     modifier = Modifier.fillMaxWidth(),
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Coffee Name") }
+                    label = { Text(stringResource(Res.string.coffee_name)) }
                 )
                 TextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = origin,
                     onValueChange = { origin = it },
-                    label = { Text("Country of origin") }
+                    label = { Text(stringResource(Res.string.country_of_origin)) }
                 )
                 TextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = roaster,
                     onValueChange = { roaster = it },
-                    label = { Text("Roaster Name") }
+                    label = { Text(stringResource(Res.string.roaster_name)) }
                 )
                 TextField(
                     modifier = Modifier.fillMaxWidth(),
@@ -120,7 +123,7 @@ class CoffeeEditorScreen(
                             rating = it
                         }
                     },
-                    label = { Text("Rating (1-10)") },
+                    label = { Text(stringResource(Res.string.rating_1_10)) },
                     keyboardOptions = KeyboardOptions.Default.copy(
                         keyboardType = KeyboardType.Number
                     ),

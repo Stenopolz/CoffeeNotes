@@ -42,6 +42,9 @@ import data.Coffee
 import ui.coffeedetailsscreen.CoffeeDetailsScreen
 import ui.coffeeeditorscreen.CoffeeEditorScreen
 import ui.settingsscreen.SettingsScreen
+import coffeenotes.composeapp.generated.resources.Res
+import coffeenotes.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 object HomeScreen : Screen {
@@ -77,7 +80,7 @@ object HomeScreen : Screen {
                 TopAppBar(
                     title = {
                         Text(
-                            text = "Coffee Notes",
+                            text = stringResource(Res.string.app_name),
                             style = MaterialTheme.typography.headlineSmall
                         )
                     },
@@ -87,7 +90,7 @@ object HomeScreen : Screen {
                         ) {
                             Icon(
                                 Icons.Filled.Settings,
-                                contentDescription = "Settings"
+                                contentDescription = stringResource(Res.string.settings)
                             )
                         }
                     }
@@ -103,7 +106,7 @@ object HomeScreen : Screen {
                         onClick = navigateToAddNewCoffee
                     ) {
                         Text(
-                            text = "Add new coffee",
+                            text = stringResource(Res.string.add_new_coffee),
                             style = MaterialTheme.typography.titleLarge
                         )
                     }
@@ -149,7 +152,7 @@ object HomeScreen : Screen {
                     onSearch = { /* No-op */ },
                     expanded = false,
                     onExpandedChange = { },
-                    placeholder = { Text("Looking for a specific coffee?") },
+                    placeholder = { Text(stringResource(Res.string.search_coffee_placeholder)) },
                     trailingIcon = {
                         if (searchFieldState.text.isNotEmpty()) {
                             IconButton(
@@ -157,7 +160,7 @@ object HomeScreen : Screen {
                                     searchFieldState.clearText()
                                 }
                             ) {
-                                Icon(Icons.Filled.Clear, contentDescription = "Clear")
+                                Icon(Icons.Filled.Clear, contentDescription = stringResource(Res.string.clear))
                             }
                         }
                     }
@@ -202,7 +205,7 @@ object HomeScreen : Screen {
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = "Rating: ${coffee.rating}/10",
+                    text = stringResource(Res.string.rating_format, coffee.rating),
                     style = MaterialTheme.typography.titleMedium
                 )
             }
