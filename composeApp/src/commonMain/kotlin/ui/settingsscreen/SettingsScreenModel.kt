@@ -6,6 +6,9 @@ import database.DatabaseBackupManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import coffeenotes.composeapp.generated.resources.Res
+import coffeenotes.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.getString
 
 class SettingsScreenModel(
     private val navigateBack: () -> Unit,
@@ -29,10 +32,10 @@ class SettingsScreenModel(
             loading.value = false
             result.fold(
                 onSuccess = {
-                    showMessage("Database exported successfully")
+                    showMessage(getString(Res.string.database_exported))
                 },
                 onFailure = { error ->
-                    showMessage("Error: ${error.message}")
+                    showMessage(getString(Res.string.error_format, error.message ?: ""))
                 }
             )
         }
@@ -45,10 +48,10 @@ class SettingsScreenModel(
             loading.value = false
             result.fold(
                 onSuccess = {
-                    showMessage("Database restored successfully")
+                    showMessage(getString(Res.string.database_restored))
                 },
                 onFailure = { error ->
-                    showMessage("Error: ${error.message}")
+                    showMessage(getString(Res.string.error_format, error.message ?: ""))
                 }
             )
         }

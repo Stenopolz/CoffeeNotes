@@ -39,6 +39,9 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import kotlinx.coroutines.launch
 import org.koin.core.parameter.parametersOf
+import coffeenotes.composeapp.generated.resources.Res
+import coffeenotes.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 class SettingsScreen : Screen {
@@ -70,7 +73,7 @@ class SettingsScreen : Screen {
                 TopAppBar(
                     title = {
                         Text(
-                            text = "Settings",
+                            text = stringResource(Res.string.settings),
                             style = MaterialTheme.typography.headlineSmall
                         )
                     },
@@ -80,7 +83,7 @@ class SettingsScreen : Screen {
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back"
+                                contentDescription = stringResource(Res.string.back)
                             )
                         }
                     },
@@ -101,7 +104,7 @@ class SettingsScreen : Screen {
                     CircularProgressIndicator()
                     Text(
                         modifier = Modifier.padding(top = 8.dp),
-                        text = "Processing...",
+                        text = stringResource(Res.string.processing),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -119,15 +122,15 @@ class SettingsScreen : Screen {
                 ) {
                     SettingsRow(
                         icon = Icons.Default.Backup,
-                        iconDescription = "Backup",
-                        text = "Export Database",
+                        iconDescription = stringResource(Res.string.backup),
+                        text = stringResource(Res.string.export_database),
                         onClick = { screenModel.exportDatabase() }
                     )
                     HorizontalDivider()
                     SettingsRow(
                         icon = Icons.Default.Restore,
-                        iconDescription = "Restore",
-                        text = "Import Database",
+                        iconDescription = stringResource(Res.string.restore),
+                        text = stringResource(Res.string.import_database),
                         onClick = { screenModel.importDatabase() }
                     )
                 }

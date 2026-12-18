@@ -44,6 +44,9 @@ import data.Recipe
 import org.koin.core.parameter.parametersOf
 import ui.coffeeeditorscreen.CoffeeEditorScreen
 import ui.recipeeditorscreen.RecipeEditorScreen
+import coffeenotes.composeapp.generated.resources.Res
+import coffeenotes.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 class CoffeeDetailsScreen(
@@ -76,7 +79,7 @@ class CoffeeDetailsScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back"
+                                contentDescription = stringResource(Res.string.back)
                             )
                         }
                     },
@@ -86,14 +89,14 @@ class CoffeeDetailsScreen(
                                 screenModel.onDeleteClick()
                             }
                         ) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Delete")
+                            Icon(Icons.Filled.Delete, contentDescription = stringResource(Res.string.delete))
                         }
                         IconButton(
                             onClick = {
                                 navigator push CoffeeEditorScreen(displayedCoffee)
                             }
                         ) {
-                            Icon(Icons.Filled.Edit, contentDescription = "Edit")
+                            Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.edit_coffee))
                         }
                     }
                 )
@@ -145,28 +148,28 @@ class CoffeeDetailsScreen(
                     modifier = Modifier.padding(
                         top = 16.dp,
                     ),
-                    text = "Name: ${displayedCoffee.title}",
+                    text = stringResource(Res.string.name_format, displayedCoffee.title),
                     style = MaterialTheme.typography.titleLarge
                 )
                 Text(
                     modifier = Modifier.padding(
                         top = 16.dp,
                     ),
-                    text = "Origin: ${displayedCoffee.origin}",
+                    text = stringResource(Res.string.origin_format, displayedCoffee.origin),
                     style = MaterialTheme.typography.titleLarge
                 )
                 Text(
                     modifier = Modifier.padding(
                         top = 16.dp,
                     ),
-                    text = "Roaster: ${displayedCoffee.roaster}",
+                    text = stringResource(Res.string.roaster_format, displayedCoffee.roaster),
                     style = MaterialTheme.typography.titleLarge
                 )
                 Text(
                     modifier = Modifier.padding(
                         vertical = 16.dp,
                     ),
-                    text = "Rating: ${displayedCoffee.rating}/10",
+                    text = stringResource(Res.string.rating_format, displayedCoffee.rating),
                     style = MaterialTheme.typography.titleLarge
                 )
             } ?: run {
@@ -174,7 +177,7 @@ class CoffeeDetailsScreen(
                     modifier = Modifier.padding(
                         vertical = 16.dp,
                     ),
-                    text = "Loading...",
+                    text = stringResource(Res.string.loading),
                     style = MaterialTheme.typography.titleLarge
                 )
             }
@@ -192,7 +195,7 @@ class CoffeeDetailsScreen(
                 modifier = Modifier.padding(
                     vertical = 20.dp,
                 ),
-                text = "Recipes:",
+                text = stringResource(Res.string.recipes),
                 style = MaterialTheme.typography.headlineSmall
             )
 
@@ -204,7 +207,7 @@ class CoffeeDetailsScreen(
                 Icon(
                     imageVector = Icons.Filled.Add,
                     tint = MaterialTheme.colorScheme.primary,
-                    contentDescription = "Add Recipe",
+                    contentDescription = stringResource(Res.string.add_recipe),
                 )
             }
         }
@@ -232,33 +235,33 @@ class CoffeeDetailsScreen(
             ) {
                 Column {
                     Text(
-                        text = "Temperature: ${recipe.temperature}",
+                        text = stringResource(Res.string.temperature_format, recipe.temperature),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
                         modifier = Modifier.padding(
                             top = 8.dp
                         ),
-                        text = "Water Amount: ${recipe.waterAmountGrams} g",
+                        text = stringResource(Res.string.water_amount_format, recipe.waterAmountGrams),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
                         modifier = Modifier.padding(
                             top = 8.dp
                         ),
-                        text = "Coffee Amount: ${recipe.weightGrams} g",
+                        text = stringResource(Res.string.coffee_amount_format, recipe.weightGrams),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
                         modifier = Modifier.padding(
                             top = 8.dp
                         ),
-                        text = "Grind Setting: ${recipe.grindSize}",
+                        text = stringResource(Res.string.grind_setting_format, recipe.grindSize),
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
                 Text(
-                    text = "Rating: ${recipe.rating}/10",
+                    text = stringResource(Res.string.rating_format, recipe.rating),
                     style = MaterialTheme.typography.titleSmall
                 )
             }
@@ -270,10 +273,10 @@ class CoffeeDetailsScreen(
         AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                Text(text = "Delete Coffee")
+                Text(text = stringResource(Res.string.delete_coffee))
             },
             text = {
-                Text("Are you sure you want to delete this coffee and all of its recipes?")
+                Text(stringResource(Res.string.delete_coffee_confirmation))
             },
             confirmButton = {
                 Button(
@@ -281,14 +284,14 @@ class CoffeeDetailsScreen(
                         onConfirm()
                     }
                 ) {
-                    Text("Delete")
+                    Text(stringResource(Res.string.delete))
                 }
             },
             dismissButton = {
                 Button(
                     onClick = onDismiss
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(Res.string.cancel))
                 }
             }
         )
