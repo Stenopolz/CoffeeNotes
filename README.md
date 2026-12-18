@@ -1,6 +1,9 @@
 # Coffee Notes
 
 This is a Kotlin Multiplatform app targeting Android and iOS.
+The iOS simulator target requires Apple silicon; Intel simulators are not
+supported by the current Compose Multiplatform release. Android builds require
+JDK 17 or newer and Android SDK 37.1.
 
 It's created to track Coffee recipes for home baristas.
 All data is stored locally on the device. No cloud sync or account system.
