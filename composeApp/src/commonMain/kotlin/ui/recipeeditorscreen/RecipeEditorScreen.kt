@@ -34,7 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -59,279 +58,294 @@ import coffeenotes.composeapp.generated.resources.save
 import coffeenotes.composeapp.generated.resources.temperature_celsius
 import coffeenotes.composeapp.generated.resources.total_brew_time
 import coffeenotes.composeapp.generated.resources.water_amount
-import data.Coffee
 import data.Recipe
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
+import ui.EditorState
+import ui.LoadingIndicator
 
-@OptIn(ExperimentalMaterial3Api::class)
-class RecipeEditorScreen(
-    private val coffee: Coffee,
-    private val recipe: Recipe? = null,
-    private val navigateBack: () -> Unit,
-    private val replaceRecipe: (Recipe) -> Unit,
+@Composable
+fun RecipeEditorScreen(
+    coffeeId: Int,
+    recipeId: Int?,
+    isDuplicate: Boolean,
+    navigateBack: () -> Unit,
+    replaceRecipe: (recipeId: Int) -> Unit,
 ) {
-    @Composable
-    fun Content() {
-        val screenModel = viewModel {
-            KoinPlatform.getKoin().get<RecipeEditorScreenModel> {
-                parametersOf(coffee, recipe)
-            }
+    val screenModel = viewModel {
+        KoinPlatform.getKoin().get<RecipeEditorScreenModel> {
+            parametersOf(coffeeId, recipeId)
         }
-        val currentNavigateBack by rememberUpdatedState(navigateBack)
-        val currentReplaceRecipe by rememberUpdatedState(replaceRecipe)
-        LaunchedEffect(screenModel) {
-            screenModel.navigation.collect { event ->
-                when (event) {
-                    RecipeEditorScreenModel.NavigationEvent.Back -> currentNavigateBack()
-                    is RecipeEditorScreenModel.NavigationEvent.Replace -> currentReplaceRecipe(event.recipe)
-                }
+    }
+    val currentNavigateBack by rememberUpdatedState(navigateBack)
+    val currentReplaceRecipe by rememberUpdatedState(replaceRecipe)
+    LaunchedEffect(screenModel) {
+        screenModel.navigation.collect { event ->
+            when (event) {
+                RecipeEditorScreenModel.NavigationEvent.Back -> currentNavigateBack()
+                is RecipeEditorScreenModel.NavigationEvent.Replace -> currentReplaceRecipe(event.recipeId)
             }
-        }
-
-        val isEditMode = recipe != null
-        val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsState()
-        var showMenu by remember(recipe?.id) { mutableStateOf(false) }
-        val snackbarHostState = remember { SnackbarHostState() }
-        val scope = rememberCoroutineScope()
-
-        var temperature by rememberSaveable { mutableStateOf(recipe?.temperature?.toString() ?: "") }
-        var totalTime by rememberSaveable { mutableStateOf(recipe?.totalTimeSeconds?.toString() ?: "") }
-        var grindSize by rememberSaveable { mutableStateOf(recipe?.grindSize?.toString() ?: "") }
-        var waterAmount by rememberSaveable { mutableStateOf(recipe?.waterAmountGrams ?: "") }
-        var coffeeWeight by rememberSaveable { mutableStateOf(recipe?.weightGrams ?: "") }
-        var notes by rememberSaveable { mutableStateOf(recipe?.notes ?: "") }
-        var rating by rememberSaveable { mutableStateOf(recipe?.rating?.toString() ?: "") }
-        val digitsPattern = remember { Regex("^\\d*\$") }
-
-        Scaffold(
-            snackbarHost = {
-                SnackbarHost(hostState = snackbarHostState)
-            },
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = if (isEditMode) stringResource(Res.string.edit_recipe) else stringResource(
-                                Res.string.new_recipe
-                            ),
-                            style = MaterialTheme.typography.headlineSmall
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = {
-                                navigateBack()
-                            }
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(Res.string.back)
-                            )
-                        }
-                    },
-                    actions = {
-                        IconButton(
-                            modifier = Modifier,
-                            onClick = {
-                                screenModel.saveRecipe(
-                                    temperature = temperature.toIntOrNull() ?: 0,
-                                    totalTime = totalTime.toIntOrNull() ?: 0,
-                                    grindSize = grindSize.toIntOrNull() ?: 0,
-                                    waterAmount = waterAmount,
-                                    weight = coffeeWeight,
-                                    notes = notes,
-                                    rating = rating.toIntOrNull() ?: 0,
-                                )
-                            }
-                        ) {
-                            Icon(
-                                Icons.Filled.Save,
-                                contentDescription = stringResource(Res.string.save)
-                            )
-                        }
-                        if (isEditMode) {
-                            IconButton(
-                                modifier = Modifier,
-                                onClick = {
-                                    showMenu = true
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Filled.MoreVert,
-                                    contentDescription = stringResource(Res.string.more)
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = showMenu,
-                                onDismissRequest = { showMenu = false }
-                            ) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = stringResource(Res.string.delete),
-                                            modifier = Modifier.padding(start = 8.dp)
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Filled.Delete,
-                                            contentDescription = stringResource(Res.string.delete)
-                                        )
-                                    },
-                                    onClick = screenModel::onDeleteClick
-                                )
-                                val snackbarMessage =
-                                    stringResource(Res.string.editing_duplicated_recipe)
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = stringResource(Res.string.duplicate),
-                                            modifier = Modifier.padding(start = 8.dp)
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Filled.CopyAll,
-                                            contentDescription = stringResource(Res.string.duplicate)
-                                        )
-                                    },
-                                    onClick = {
-                                        screenModel.onDuplicateClick()
-                                        scope.launch {
-                                            snackbarHostState.showSnackbar(
-                                                message = snackbarMessage,
-                                            )
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                    }
-                )
-            },
-        ) { paddingValues ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        top = paddingValues.calculateTopPadding(),
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = paddingValues.calculateBottomPadding()
-                    ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = temperature,
-                    onValueChange = {
-                        if (it.matches(digitsPattern)) {
-                            temperature = it
-                        }
-                    },
-                    label = { Text(stringResource(Res.string.temperature_celsius)) },
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        keyboardType = KeyboardType.Number
-                    ),
-                )
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = totalTime,
-                    onValueChange = {
-                        if (it.matches(digitsPattern)) {
-                            totalTime = it
-                        }
-                    },
-                    label = { Text(stringResource(Res.string.total_brew_time)) },
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        keyboardType = KeyboardType.Number
-                    ),
-                )
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = grindSize,
-                    onValueChange = {
-                        if (it.matches(digitsPattern)) {
-                            grindSize = it
-                        }
-                    },
-                    label = { Text(stringResource(Res.string.grind_size)) },
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        keyboardType = KeyboardType.Number
-                    ),
-                )
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = waterAmount,
-                    onValueChange = { waterAmount = it },
-                    label = { Text(stringResource(Res.string.water_amount)) }
-                )
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = coffeeWeight,
-                    onValueChange = { coffeeWeight = it },
-                    label = { Text(stringResource(Res.string.coffee_weight)) }
-                )
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = notes,
-                    onValueChange = { notes = it },
-                    label = { Text(stringResource(Res.string.notes)) }
-                )
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = rating,
-                    onValueChange = {
-                        if (it.matches(digitsPattern)) {
-                            rating = it
-                        }
-                    },
-                    label = { Text(stringResource(Res.string.rating_1_10)) },
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        keyboardType = KeyboardType.Number
-                    ),
-                )
-            }
-        }
-
-        if (showConfirmationDialog) {
-            DeleteConfirmationDialog(
-                onConfirm = screenModel::onConfirmDeleteClick,
-                onDismiss = screenModel::onDismissDeleteClick
-            )
         }
     }
 
-    @Composable
-    private fun DeleteConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = {
-                Text(text = stringResource(Res.string.delete_recipe))
-            },
-            text = {
-                Text(stringResource(Res.string.delete_recipe_confirmation))
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onConfirm()
-                    }
-                ) {
-                    Text(stringResource(Res.string.delete))
-                }
-            },
-            dismissButton = {
-                Button(
-                    onClick = onDismiss
-                ) {
-                    Text(stringResource(Res.string.cancel))
-                }
-            }
+    val state by screenModel.state.collectAsState()
+    when (val current = state) {
+        EditorState.Loading -> LoadingIndicator()
+        is EditorState.Ready -> Editor(
+            recipe = current.item,
+            isDuplicate = isDuplicate,
+            screenModel = screenModel,
+            navigateBack = navigateBack,
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Editor(
+    recipe: Recipe?,
+    isDuplicate: Boolean,
+    screenModel: RecipeEditorScreenModel,
+    navigateBack: () -> Unit,
+) {
+    val isEditMode = recipe != null
+    val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsState()
+    var showMenu by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val duplicateMessage = stringResource(Res.string.editing_duplicated_recipe)
+    var showDuplicateMessage by rememberSaveable { mutableStateOf(isDuplicate) }
+    LaunchedEffect(Unit) {
+        if (showDuplicateMessage) {
+            showDuplicateMessage = false
+            snackbarHostState.showSnackbar(duplicateMessage)
+        }
+    }
+
+    var temperature by rememberSaveable { mutableStateOf(recipe?.temperature?.toString() ?: "") }
+    var totalTime by rememberSaveable { mutableStateOf(recipe?.totalTimeSeconds?.toString() ?: "") }
+    var grindSize by rememberSaveable { mutableStateOf(recipe?.grindSize?.toString() ?: "") }
+    var waterAmount by rememberSaveable { mutableStateOf(recipe?.waterAmountGrams ?: "") }
+    var coffeeWeight by rememberSaveable { mutableStateOf(recipe?.weightGrams ?: "") }
+    var notes by rememberSaveable { mutableStateOf(recipe?.notes ?: "") }
+    var rating by rememberSaveable { mutableStateOf(recipe?.rating?.toString() ?: "") }
+    val digitsPattern = remember { Regex("^\\d*\$") }
+
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState)
+        },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = if (isEditMode) stringResource(Res.string.edit_recipe) else stringResource(
+                            Res.string.new_recipe
+                        ),
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = {
+                            navigateBack()
+                        }
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(Res.string.back)
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        modifier = Modifier,
+                        onClick = {
+                            screenModel.saveRecipe(
+                                temperature = temperature.toIntOrNull() ?: 0,
+                                totalTime = totalTime.toIntOrNull() ?: 0,
+                                grindSize = grindSize.toIntOrNull() ?: 0,
+                                waterAmount = waterAmount,
+                                weight = coffeeWeight,
+                                notes = notes,
+                                rating = rating.toIntOrNull() ?: 0,
+                            )
+                        }
+                    ) {
+                        Icon(
+                            Icons.Filled.Save,
+                            contentDescription = stringResource(Res.string.save)
+                        )
+                    }
+                    if (isEditMode) {
+                        IconButton(
+                            modifier = Modifier,
+                            onClick = {
+                                showMenu = true
+                            }
+                        ) {
+                            Icon(
+                                Icons.Filled.MoreVert,
+                                contentDescription = stringResource(Res.string.more)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = stringResource(Res.string.delete),
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Filled.Delete,
+                                        contentDescription = stringResource(Res.string.delete)
+                                    )
+                                },
+                                onClick = screenModel::onDeleteClick
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = stringResource(Res.string.duplicate),
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Filled.CopyAll,
+                                        contentDescription = stringResource(Res.string.duplicate)
+                                    )
+                                },
+                                onClick = screenModel::onDuplicateClick
+                            )
+                        }
+                    }
+                }
+            )
+        },
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    top = paddingValues.calculateTopPadding(),
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = paddingValues.calculateBottomPadding()
+                ),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = temperature,
+                onValueChange = {
+                    if (it.matches(digitsPattern)) {
+                        temperature = it
+                    }
+                },
+                label = { Text(stringResource(Res.string.temperature_celsius)) },
+                keyboardOptions = KeyboardOptions.Default.copy(
+                    keyboardType = KeyboardType.Number
+                ),
+            )
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = totalTime,
+                onValueChange = {
+                    if (it.matches(digitsPattern)) {
+                        totalTime = it
+                    }
+                },
+                label = { Text(stringResource(Res.string.total_brew_time)) },
+                keyboardOptions = KeyboardOptions.Default.copy(
+                    keyboardType = KeyboardType.Number
+                ),
+            )
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = grindSize,
+                onValueChange = {
+                    if (it.matches(digitsPattern)) {
+                        grindSize = it
+                    }
+                },
+                label = { Text(stringResource(Res.string.grind_size)) },
+                keyboardOptions = KeyboardOptions.Default.copy(
+                    keyboardType = KeyboardType.Number
+                ),
+            )
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = waterAmount,
+                onValueChange = { waterAmount = it },
+                label = { Text(stringResource(Res.string.water_amount)) }
+            )
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = coffeeWeight,
+                onValueChange = { coffeeWeight = it },
+                label = { Text(stringResource(Res.string.coffee_weight)) }
+            )
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = notes,
+                onValueChange = { notes = it },
+                label = { Text(stringResource(Res.string.notes)) }
+            )
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = rating,
+                onValueChange = {
+                    if (it.matches(digitsPattern)) {
+                        rating = it
+                    }
+                },
+                label = { Text(stringResource(Res.string.rating_1_10)) },
+                keyboardOptions = KeyboardOptions.Default.copy(
+                    keyboardType = KeyboardType.Number
+                ),
+            )
+        }
+    }
+
+    if (showConfirmationDialog) {
+        DeleteConfirmationDialog(
+            onConfirm = screenModel::onConfirmDeleteClick,
+            onDismiss = screenModel::onDismissDeleteClick
+        )
+    }
+}
+
+@Composable
+private fun DeleteConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = stringResource(Res.string.delete_recipe))
+        },
+        text = {
+            Text(stringResource(Res.string.delete_recipe_confirmation))
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onConfirm()
+                }
+            ) {
+                Text(stringResource(Res.string.delete))
+            }
+        },
+        dismissButton = {
+            Button(
+                onClick = onDismiss
+            ) {
+                Text(stringResource(Res.string.cancel))
+            }
+        }
+    )
+}

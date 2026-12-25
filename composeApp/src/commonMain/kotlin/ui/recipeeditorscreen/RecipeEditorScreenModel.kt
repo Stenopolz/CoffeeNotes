@@ -2,28 +2,49 @@ package ui.recipeeditorscreen
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import data.Coffee
+import co.touchlab.kermit.Logger
 import data.Recipe
 import domain.CoffeeRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import ui.EditorState
 
 class RecipeEditorScreenModel(
-    private val coffee: Coffee,
-    private val recipe: Recipe?,
+    private val coffeeId: Int,
+    private val recipeId: Int?,
     private val repository: CoffeeRepository,
 ) : ViewModel() {
     sealed interface NavigationEvent {
         data object Back : NavigationEvent
-        data class Replace(val recipe: Recipe) : NavigationEvent
+        data class Replace(val recipeId: Int) : NavigationEvent
     }
 
     private val navigationEvents = Channel<NavigationEvent>(Channel.BUFFERED)
     val navigation = navigationEvents.receiveAsFlow()
     private val showDeleteConfirmationDialog = MutableStateFlow(false)
+    private var leaving = false
+    private val editorState = MutableStateFlow<EditorState<Recipe>>(EditorState.Loading)
+    val state = editorState.asStateFlow()
+
+    private val recipe: Recipe?
+        get() = (editorState.value as? EditorState.Ready)?.item
+
+    init {
+        viewModelScope.launch {
+            val recipe = recipeId?.let { id -> repository.getRecipes(coffeeId).firstOrNull { it.id == id } }
+            val isMissing = if (recipeId == null) repository.getCoffee(coffeeId) == null else recipe == null
+            if (isMissing) {
+                Logger.w("Cannot edit recipe: required data is missing")
+                navigationEvents.send(NavigationEvent.Back)
+            } else {
+                editorState.value = EditorState.Ready(recipe)
+            }
+        }
+    }
 
     fun saveRecipe(
         temperature: Int,
@@ -34,7 +55,8 @@ class RecipeEditorScreenModel(
         notes: String,
         rating: Int,
     ) {
-        viewModelScope.launch {
+        val recipe = recipe
+        leaveAfter {
             if (recipe != null) {
                 // Edit mode - update existing recipe
                 repository.updateRecipe(
@@ -52,7 +74,7 @@ class RecipeEditorScreenModel(
                 // Add mode - create new recipe
                 repository.addRecipe(
                     recipe = Recipe(
-                        coffeeId = coffee.id,
+                        coffeeId = coffeeId,
                         temperature = temperature,
                         totalTimeSeconds = totalTime,
                         grindSize = grindSize,
@@ -64,7 +86,7 @@ class RecipeEditorScreenModel(
                 )
             }
 
-            navigationEvents.send(NavigationEvent.Back)
+            NavigationEvent.Back
         }
     }
 
@@ -73,11 +95,11 @@ class RecipeEditorScreenModel(
     }
 
     fun onConfirmDeleteClick() {
-        viewModelScope.launch {
+        leaveAfter {
             recipe?.let {
                 repository.removeRecipe(it)
             }
-            navigationEvents.send(NavigationEvent.Back)
+            NavigationEvent.Back
         }
     }
 
@@ -86,16 +108,17 @@ class RecipeEditorScreenModel(
     }
 
     fun onDuplicateClick() {
-        viewModelScope.launch {
-            recipe?.let {
-                val newRecipe = repository.addRecipe(
-                    recipe = it.copy(
-                        id = 0
-                    )
-                )
-                navigationEvents.send(NavigationEvent.Replace(newRecipe))
-            }
+        val recipe = recipe ?: return
+        leaveAfter {
+            NavigationEvent.Replace(repository.addRecipe(recipe.copy(id = 0)).id)
         }
+    }
+
+    /** Every action here closes the editor, so only the first one runs and repeated taps are ignored. */
+    private fun leaveAfter(action: suspend () -> NavigationEvent) {
+        if (leaving || editorState.value == EditorState.Loading) return
+        leaving = true
+        viewModelScope.launch { navigationEvents.send(action()) }
     }
 
     fun getShowDeleteConfirmationDialog(): StateFlow<Boolean> = showDeleteConfirmationDialog

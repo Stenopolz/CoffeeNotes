@@ -15,22 +15,22 @@ val screenViewModels = module {
             repository = get(),
         )
     }
-    factory { params ->
+    factory { (coffeeId: Int) ->
         CoffeeDetailsScreenModel(
-            coffee = params.get(),
+            coffeeId = coffeeId,
             repository = get(),
         )
     }
-    factory { params ->
+    factory { (coffeeId: Int, recipeId: Int?) ->
         RecipeEditorScreenModel(
-            coffee = params.get(),
-            recipe = params.getOrNull(),
+            coffeeId = coffeeId,
+            recipeId = recipeId,
             repository = get(),
         )
     }
-    factory { params ->
+    factory { (coffeeId: Int?) ->
         CoffeeEditorScreenModel(
-            coffee = params.getOrNull(),
+            coffeeId = coffeeId,
             repository = get(),
         )
     }

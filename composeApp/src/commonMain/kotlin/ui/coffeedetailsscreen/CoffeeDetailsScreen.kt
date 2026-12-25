@@ -37,8 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import data.Coffee
 import data.Recipe
@@ -47,242 +45,242 @@ import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
+import ui.LoadingIndicator
 
 @OptIn(ExperimentalMaterial3Api::class)
-class CoffeeDetailsScreen(
-    private val coffee: Coffee,
-    private val navigateBack: () -> Unit,
-    private val editCoffee: (Coffee) -> Unit,
-    private val editRecipe: (Coffee, Recipe?) -> Unit,
+@Composable
+fun CoffeeDetailsScreen(
+    coffeeId: Int,
+    navigateBack: () -> Unit,
+    editCoffee: (coffeeId: Int) -> Unit,
+    editRecipe: (coffeeId: Int, recipeId: Int?) -> Unit,
 ) {
-    @Composable
-    fun Content() {
-        val screenModel = viewModel {
-            KoinPlatform.getKoin().get<CoffeeDetailsScreenModel> { parametersOf(coffee) }
-        }
-        val currentNavigateBack by rememberUpdatedState(navigateBack)
-        val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(screenModel, lifecycle) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                screenModel.navigateBack.collect { currentNavigateBack() }
-            }
-        }
-        val displayedCoffee by screenModel.getCoffee().collectAsState()
-        val recipeList by screenModel.getRecipes().collectAsState()
-        val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsState()
+    val screenModel = viewModel {
+        KoinPlatform.getKoin().get<CoffeeDetailsScreenModel> { parametersOf(coffeeId) }
+    }
+    val currentNavigateBack by rememberUpdatedState(navigateBack)
+    LaunchedEffect(screenModel) {
+        screenModel.navigateBack.collect { currentNavigateBack() }
+    }
+    val coffee by screenModel.getCoffee().collectAsState()
+    val recipeList by screenModel.getRecipes().collectAsState()
+    val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsState()
 
-        LifecycleEventEffect(Lifecycle.Event.ON_START) { screenModel.onStart() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { screenModel.onStart() }
 
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = {
-                                navigateBack()
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(Res.string.back)
-                            )
+    val displayedCoffee = coffee
+    if (displayedCoffee == null) {
+        LoadingIndicator()
+        return
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = {
+                            navigateBack()
                         }
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = {
-                                screenModel.onDeleteClick()
-                            }
-                        ) {
-                            Icon(Icons.Filled.Delete, contentDescription = stringResource(Res.string.delete))
-                        }
-                        IconButton(
-                            onClick = {
-                                editCoffee(displayedCoffee)
-                            }
-                        ) {
-                            Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.edit_coffee))
-                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(Res.string.back)
+                        )
                     }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            screenModel.onDeleteClick()
+                        }
+                    ) {
+                        Icon(Icons.Filled.Delete, contentDescription = stringResource(Res.string.delete))
+                    }
+                    IconButton(
+                        onClick = {
+                            editCoffee(coffeeId)
+                        }
+                    ) {
+                        Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.edit_coffee))
+                    }
+                }
+            )
+        },
+    ) { paddingValues ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize()
+                .padding(paddingValues),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(
+                horizontal = 16.dp
+            )
+        ) {
+            stickyHeader {
+                CoffeeHeaderRow(displayedCoffee)
+            }
+            item {
+                RecipesHeaderRow(onAddClick = { editRecipe(coffeeId, null) })
+            }
+            item {
+                HorizontalDivider(color = MaterialTheme.colorScheme.primary)
+            }
+            items(recipeList) { recipe ->
+                RecipeRow(
+                    recipe = recipe,
+                    onClick = { editRecipe(coffeeId, recipe.id) }
                 )
-            },
-        ) { paddingValues ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize()
-                    .padding(paddingValues),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(
-                    horizontal = 16.dp
-                )
-            ) {
-                stickyHeader {
-                    CoffeeHeaderRow(displayedCoffee)
-                }
-                item {
-                    RecipesHeaderRow()
-                }
-                item {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.primary)
-                }
-                items(recipeList) { recipe ->
-                    RecipeRow(
-                        recipe = recipe,
-                        onClick = { editRecipe(coffee, recipe) }
-                    )
-                }
             }
         }
-
-        if (showConfirmationDialog) {
-            DeleteConfirmationDialog(
-                onConfirm = screenModel::onConfirmDeleteClick,
-                onDismiss = screenModel::onDismissDeleteClick
-            )
-        }
     }
 
-    @Composable
-    private fun CoffeeHeaderRow(displayedCoffee: Coffee) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
+    if (showConfirmationDialog) {
+        DeleteConfirmationDialog(
+            onConfirm = screenModel::onConfirmDeleteClick,
+            onDismiss = screenModel::onDismissDeleteClick
+        )
+    }
+}
+
+@Composable
+private fun CoffeeHeaderRow(displayedCoffee: Coffee) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Text(
+            modifier = Modifier.padding(top = 16.dp),
+            text = stringResource(Res.string.name_format, displayedCoffee.title),
+            style = MaterialTheme.typography.titleLarge
+        )
+        Text(
+            modifier = Modifier.padding(top = 16.dp),
+            text = stringResource(Res.string.origin_format, displayedCoffee.origin),
+            style = MaterialTheme.typography.titleLarge
+        )
+        Text(
+            modifier = Modifier.padding(top = 16.dp),
+            text = stringResource(Res.string.roaster_format, displayedCoffee.roaster),
+            style = MaterialTheme.typography.titleLarge
+        )
+        Text(
+            modifier = Modifier.padding(vertical = 16.dp),
+            text = stringResource(Res.string.rating_format, displayedCoffee.rating),
+            style = MaterialTheme.typography.titleLarge
+        )
+    }
+}
+
+@Composable
+private fun RecipesHeaderRow(onAddClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            modifier = Modifier.padding(
+                vertical = 20.dp,
+            ),
+            text = stringResource(Res.string.recipes),
+            style = MaterialTheme.typography.headlineSmall
+        )
+
+        IconButton(
+            onClick = onAddClick
         ) {
-            Text(
-                modifier = Modifier.padding(top = 16.dp),
-                text = stringResource(Res.string.name_format, displayedCoffee.title),
-                style = MaterialTheme.typography.titleLarge
-            )
-            Text(
-                modifier = Modifier.padding(top = 16.dp),
-                text = stringResource(Res.string.origin_format, displayedCoffee.origin),
-                style = MaterialTheme.typography.titleLarge
-            )
-            Text(
-                modifier = Modifier.padding(top = 16.dp),
-                text = stringResource(Res.string.roaster_format, displayedCoffee.roaster),
-                style = MaterialTheme.typography.titleLarge
-            )
-            Text(
-                modifier = Modifier.padding(vertical = 16.dp),
-                text = stringResource(Res.string.rating_format, displayedCoffee.rating),
-                style = MaterialTheme.typography.titleLarge
+            Icon(
+                imageVector = Icons.Filled.Add,
+                tint = MaterialTheme.colorScheme.primary,
+                contentDescription = stringResource(Res.string.add_recipe),
             )
         }
     }
+}
 
-    @Composable
-    private fun RecipesHeaderRow() {
+@Composable
+private fun RecipeRow(
+    recipe: Recipe,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .padding(
+                    vertical = 8.dp,
+                    horizontal = 16.dp,
+                )
+                .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                modifier = Modifier.padding(
-                    vertical = 20.dp,
-                ),
-                text = stringResource(Res.string.recipes),
-                style = MaterialTheme.typography.headlineSmall
-            )
-
-            IconButton(
-                onClick = {
-                    editRecipe(coffee, null)
-                }
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    tint = MaterialTheme.colorScheme.primary,
-                    contentDescription = stringResource(Res.string.add_recipe),
-                )
-            }
-        }
-    }
-
-    @Composable
-    private fun RecipeRow(
-        recipe: Recipe,
-        onClick: () -> Unit,
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
-        ) {
-            Row(
-                modifier = Modifier
-                    .padding(
-                        vertical = 8.dp,
-                        horizontal = 16.dp,
-                    )
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = stringResource(Res.string.temperature_format, recipe.temperature),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        modifier = Modifier.padding(
-                            top = 8.dp
-                        ),
-                        text = stringResource(Res.string.water_amount_format, recipe.waterAmountGrams),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        modifier = Modifier.padding(
-                            top = 8.dp
-                        ),
-                        text = stringResource(Res.string.coffee_amount_format, recipe.weightGrams),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        modifier = Modifier.padding(
-                            top = 8.dp
-                        ),
-                        text = stringResource(Res.string.grind_setting_format, recipe.grindSize),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
+            Column {
                 Text(
-                    text = stringResource(Res.string.rating_format, recipe.rating),
+                    text = stringResource(Res.string.temperature_format, recipe.temperature),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    modifier = Modifier.padding(
+                        top = 8.dp
+                    ),
+                    text = stringResource(Res.string.water_amount_format, recipe.waterAmountGrams),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    modifier = Modifier.padding(
+                        top = 8.dp
+                    ),
+                    text = stringResource(Res.string.coffee_amount_format, recipe.weightGrams),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    modifier = Modifier.padding(
+                        top = 8.dp
+                    ),
+                    text = stringResource(Res.string.grind_setting_format, recipe.grindSize),
                     style = MaterialTheme.typography.titleSmall
                 )
             }
+            Text(
+                text = stringResource(Res.string.rating_format, recipe.rating),
+                style = MaterialTheme.typography.titleSmall
+            )
         }
     }
+}
 
-    @Composable
-    private fun DeleteConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = {
-                Text(text = stringResource(Res.string.delete_coffee))
-            },
-            text = {
-                Text(stringResource(Res.string.delete_coffee_confirmation))
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onConfirm()
-                    }
-                ) {
-                    Text(stringResource(Res.string.delete))
+@Composable
+private fun DeleteConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = stringResource(Res.string.delete_coffee))
+        },
+        text = {
+            Text(stringResource(Res.string.delete_coffee_confirmation))
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onConfirm()
                 }
-            },
-            dismissButton = {
-                Button(
-                    onClick = onDismiss
-                ) {
-                    Text(stringResource(Res.string.cancel))
-                }
+            ) {
+                Text(stringResource(Res.string.delete))
             }
-        )
-    }
+        },
+        dismissButton = {
+            Button(
+                onClick = onDismiss
+            ) {
+                Text(stringResource(Res.string.cancel))
+            }
+        }
+    )
 }
