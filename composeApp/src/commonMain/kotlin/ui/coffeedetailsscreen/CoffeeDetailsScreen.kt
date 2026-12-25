@@ -28,43 +28,50 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.core.lifecycle.LifecycleEffect
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.koin.getScreenModel
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import data.Coffee
 import data.Recipe
 import org.koin.core.parameter.parametersOf
-import ui.coffeeeditorscreen.CoffeeEditorScreen
-import ui.recipeeditorscreen.RecipeEditorScreen
 import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+import org.koin.mp.KoinPlatform
 
 @OptIn(ExperimentalMaterial3Api::class)
 class CoffeeDetailsScreen(
-    private val coffee: Coffee
-) : Screen {
+    private val coffee: Coffee,
+    private val navigateBack: () -> Unit,
+    private val editCoffee: (Coffee) -> Unit,
+    private val editRecipe: (Coffee, Recipe?) -> Unit,
+) {
     @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val screenModel = getScreenModel<CoffeeDetailsScreenModel> {
-            parametersOf(coffee, { navigator.pop() })
+    fun Content() {
+        val screenModel = viewModel {
+            KoinPlatform.getKoin().get<CoffeeDetailsScreenModel> { parametersOf(coffee) }
+        }
+        val currentNavigateBack by rememberUpdatedState(navigateBack)
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(screenModel, lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                screenModel.navigateBack.collect { currentNavigateBack() }
+            }
         }
         val displayedCoffee by screenModel.getCoffee().collectAsState()
         val recipeList by screenModel.getRecipes().collectAsState()
         val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsState()
 
-        LifecycleEffect(
-            onStarted = { screenModel.onStart() }
-        )
+        LifecycleEventEffect(Lifecycle.Event.ON_START) { screenModel.onStart() }
 
         Scaffold(
             topBar = {
@@ -74,7 +81,7 @@ class CoffeeDetailsScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = {
-                                navigator.pop()
+                                navigateBack()
                             }
                         ) {
                             Icon(
@@ -93,7 +100,7 @@ class CoffeeDetailsScreen(
                         }
                         IconButton(
                             onClick = {
-                                navigator push CoffeeEditorScreen(displayedCoffee)
+                                editCoffee(displayedCoffee)
                             }
                         ) {
                             Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.edit_coffee))
@@ -114,7 +121,7 @@ class CoffeeDetailsScreen(
                     CoffeeHeaderRow(displayedCoffee)
                 }
                 item {
-                    RecipesHeaderRow(navigator)
+                    RecipesHeaderRow()
                 }
                 item {
                     HorizontalDivider(color = MaterialTheme.colorScheme.primary)
@@ -122,7 +129,7 @@ class CoffeeDetailsScreen(
                 items(recipeList) { recipe ->
                     RecipeRow(
                         recipe = recipe,
-                        onClick = { navigator push RecipeEditorScreen(coffee, recipe) }
+                        onClick = { editRecipe(coffee, recipe) }
                     )
                 }
             }
@@ -137,55 +144,37 @@ class CoffeeDetailsScreen(
     }
 
     @Composable
-    private fun CoffeeHeaderRow(displayedCoffee: Coffee?) {
+    private fun CoffeeHeaderRow(displayedCoffee: Coffee) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            displayedCoffee?.let { displayedCoffee ->
-                Text(
-                    modifier = Modifier.padding(
-                        top = 16.dp,
-                    ),
-                    text = stringResource(Res.string.name_format, displayedCoffee.title),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    modifier = Modifier.padding(
-                        top = 16.dp,
-                    ),
-                    text = stringResource(Res.string.origin_format, displayedCoffee.origin),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    modifier = Modifier.padding(
-                        top = 16.dp,
-                    ),
-                    text = stringResource(Res.string.roaster_format, displayedCoffee.roaster),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    modifier = Modifier.padding(
-                        vertical = 16.dp,
-                    ),
-                    text = stringResource(Res.string.rating_format, displayedCoffee.rating),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            } ?: run {
-                Text(
-                    modifier = Modifier.padding(
-                        vertical = 16.dp,
-                    ),
-                    text = stringResource(Res.string.loading),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
+            Text(
+                modifier = Modifier.padding(top = 16.dp),
+                text = stringResource(Res.string.name_format, displayedCoffee.title),
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(
+                modifier = Modifier.padding(top = 16.dp),
+                text = stringResource(Res.string.origin_format, displayedCoffee.origin),
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(
+                modifier = Modifier.padding(top = 16.dp),
+                text = stringResource(Res.string.roaster_format, displayedCoffee.roaster),
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(
+                modifier = Modifier.padding(vertical = 16.dp),
+                text = stringResource(Res.string.rating_format, displayedCoffee.rating),
+                style = MaterialTheme.typography.titleLarge
+            )
         }
     }
 
     @Composable
-    private fun RecipesHeaderRow(navigator: Navigator) {
+    private fun RecipesHeaderRow() {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -201,7 +190,7 @@ class CoffeeDetailsScreen(
 
             IconButton(
                 onClick = {
-                    navigator push RecipeEditorScreen(coffee)
+                    editRecipe(coffee, null)
                 }
             ) {
                 Icon(

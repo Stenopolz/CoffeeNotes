@@ -1,16 +1,19 @@
 package ui.coffeeeditorscreen
 
-import cafe.adriel.voyager.core.model.ScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import data.Coffee
 import domain.CoffeeRepository
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 class CoffeeEditorScreenModel(
     private val coffee: Coffee?,
     private val repository: CoffeeRepository,
-    private val navigateBack: () -> Unit,
-) : ScreenModel {
+) : ViewModel() {
+    private val backEvents = Channel<Unit>(Channel.BUFFERED)
+    val navigateBack = backEvents.receiveAsFlow()
 
     fun saveCoffee(
         title: String,
@@ -18,7 +21,7 @@ class CoffeeEditorScreenModel(
         roaster: String,
         rating: String,
     ) {
-        screenModelScope.launch {
+        viewModelScope.launch {
             if (coffee != null) {
                 // Edit mode - update existing coffee
                 repository.updateCoffee(
@@ -42,7 +45,7 @@ class CoffeeEditorScreenModel(
                 )
             }
 
-            navigateBack()
+            backEvents.send(Unit)
         }
     }
 }

@@ -19,7 +19,6 @@ val screenViewModels = module {
         CoffeeDetailsScreenModel(
             coffee = params.get(),
             repository = get(),
-            navigateBack = params.get(),
         )
     }
     factory { params ->
@@ -27,22 +26,17 @@ val screenViewModels = module {
             coffee = params.get(),
             recipe = params.getOrNull(),
             repository = get(),
-            navigateBack = params.get(),
-            navigateForward = params.get(),
         )
     }
     factory { params ->
         CoffeeEditorScreenModel(
             coffee = params.getOrNull(),
             repository = get(),
-            navigateBack = params.get(),
         )
     }
-    factory { params ->
+    factory {
         SettingsScreenModel(
             databaseBackupManager = get(),
-            navigateBack = params.get(),
-            showMessage = params.get(),
         )
     }
 }

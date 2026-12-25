@@ -33,35 +33,32 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.core.lifecycle.LifecycleEffect
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.koin.getScreenModel
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
 import data.Coffee
-import ui.coffeedetailsscreen.CoffeeDetailsScreen
-import ui.coffeeeditorscreen.CoffeeEditorScreen
-import ui.settingsscreen.SettingsScreen
 import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+import org.koin.mp.KoinPlatform
 
 @OptIn(ExperimentalMaterial3Api::class)
-object HomeScreen : Screen {
+object HomeScreen {
     @Composable
-    override fun Content() {
-        val screenModel = getScreenModel<HomeScreenModel>()
+    fun Content(
+        navigateToDetails: (Coffee) -> Unit,
+        navigateToAddNewCoffee: () -> Unit,
+        navigateToSettings: () -> Unit,
+    ) {
+        val screenModel = viewModel { KoinPlatform.getKoin().get<HomeScreenModel>() }
         val coffeeList by screenModel.getCoffee().collectAsState()
-        val navigator = LocalNavigator.currentOrThrow
 
-        LifecycleEffect(
-            onStarted = { screenModel.onStart() }
-        )
+        LifecycleEventEffect(Lifecycle.Event.ON_START) { screenModel.onStart() }
 
         MainContent(
-            navigateToDetails = { navigator push CoffeeDetailsScreen(it) },
-            navigateToAddNewCoffee = { navigator push CoffeeEditorScreen() },
-            navigateToSettings = { navigator push SettingsScreen() },
+            navigateToDetails = navigateToDetails,
+            navigateToAddNewCoffee = navigateToAddNewCoffee,
+            navigateToSettings = navigateToSettings,
             screenModel = screenModel,
             coffeeList = coffeeList,
         )

@@ -18,42 +18,46 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.koin.getScreenModel
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.lifecycle.viewmodel.compose.viewModel
 import data.Coffee
 import org.koin.core.parameter.parametersOf
 import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+import org.koin.mp.KoinPlatform
 
 @OptIn(ExperimentalMaterial3Api::class)
 class CoffeeEditorScreen(
     private val coffee: Coffee? = null,
-) : Screen {
+    private val navigateBack: () -> Unit,
+) {
 
     @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-
-        val screenModel = getScreenModel<CoffeeEditorScreenModel> {
-            parametersOf(coffee, { navigator.pop() })
+    fun Content() {
+        val screenModel = viewModel {
+            KoinPlatform.getKoin().get<CoffeeEditorScreenModel> { parametersOf(coffee) }
+        }
+        val currentNavigateBack by rememberUpdatedState(navigateBack)
+        LaunchedEffect(screenModel) {
+            screenModel.navigateBack.collect { currentNavigateBack() }
         }
 
         val isEditMode = coffee != null
 
-        var title by remember { mutableStateOf(coffee?.title ?: "") }
-        var origin by remember { mutableStateOf(coffee?.origin ?: "") }
-        var roaster by remember { mutableStateOf(coffee?.roaster ?: "") }
-        var rating by remember { mutableStateOf(coffee?.rating?.toString() ?: "0") }
+        var title by rememberSaveable { mutableStateOf(coffee?.title ?: "") }
+        var origin by rememberSaveable { mutableStateOf(coffee?.origin ?: "") }
+        var roaster by rememberSaveable { mutableStateOf(coffee?.roaster ?: "") }
+        var rating by rememberSaveable { mutableStateOf(coffee?.rating?.toString() ?: "0") }
         val digitsPattern = remember { Regex("^\\d*\$") }
 
         Scaffold(
@@ -68,7 +72,7 @@ class CoffeeEditorScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = {
-                                navigator.pop()
+                                navigateBack()
                             }
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))

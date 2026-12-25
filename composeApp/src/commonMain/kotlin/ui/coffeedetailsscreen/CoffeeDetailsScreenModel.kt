@@ -1,42 +1,60 @@
 package ui.coffeedetailsscreen
 
-import cafe.adriel.voyager.core.model.ScreenModel
-import cafe.adriel.voyager.core.model.screenModelScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import data.Coffee
 import data.Recipe
 import domain.CoffeeRepository
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 class CoffeeDetailsScreenModel(
     private val coffee: Coffee,
     private val repository: CoffeeRepository,
-    private val navigateBack: () -> Unit,
-) : ScreenModel {
+) : ViewModel() {
+    private val backEvents = Channel<Unit>(Channel.BUFFERED)
+    val navigateBack = backEvents.receiveAsFlow()
     private val recipeList = MutableStateFlow<List<Recipe>>(emptyList())
-    private val displayedCoffee = MutableStateFlow<Coffee?>(null)
+    private val displayedCoffee = MutableStateFlow(coffee)
     private val showDeleteConfirmationDialog = MutableStateFlow(false)
+    private var leaving = false
 
     fun onStart() {
-        screenModelScope.launch {
-            displayedCoffee.value = repository.getCoffee(coffee.id)
+        viewModelScope.launch {
+            val currentCoffee = repository.getCoffee(coffee.id)
+            if (currentCoffee == null) {
+                Logger.w("Cannot show coffee details: coffee is missing")
+                requestBack()
+                return@launch
+            }
+            displayedCoffee.value = currentCoffee
             recipeList.value = repository.getRecipes(coffee.id)
         }
     }
 
     fun getRecipes(): StateFlow<List<Recipe>> = recipeList
 
-    fun getCoffee(): StateFlow<Coffee?> = displayedCoffee
+    fun getCoffee(): StateFlow<Coffee> = displayedCoffee
 
     fun onDeleteClick() {
         showDeleteConfirmationDialog.value = true
     }
 
     fun onConfirmDeleteClick() {
-        screenModelScope.launch {
+        viewModelScope.launch {
             repository.removeCoffee(coffee)
-            navigateBack()
+            requestBack()
+        }
+    }
+
+    private suspend fun requestBack() {
+        if (!leaving) {
+            leaving = true
+            backEvents.send(Unit)
         }
     }
 
