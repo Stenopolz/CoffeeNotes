@@ -22,6 +22,9 @@ interface CoffeeDao {
     @Query("SELECT * FROM coffee WHERE title LIKE '%' || :query || '%' OR origin LIKE '%' || :query || '%' OR roaster LIKE '%' || :query || '%'")
     suspend fun searchCoffee(query: String): List<CoffeeEntity>
 
+    @Query("SELECT roaster FROM coffee GROUP BY roaster ORDER BY COUNT(*) DESC, roaster")
+    suspend fun getRoasterNames(): List<String>
+
     @Delete
     suspend fun deleteCoffee(coffee: CoffeeEntity)
 

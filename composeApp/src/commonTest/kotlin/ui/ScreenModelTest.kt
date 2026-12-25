@@ -135,11 +135,13 @@ class ScreenModelTest {
 private class TestRepository(
     private val coffees: List<Coffee>,
     private val recipes: List<Recipe>,
+    private val roasterNames: () -> List<String> = { emptyList() },
 ) : CoffeeRepository {
     val addedCoffees = mutableListOf<Coffee>()
     val addedRecipes = mutableListOf<Recipe>()
 
     override suspend fun getCoffee(coffeeId: Int): Coffee? = coffees.firstOrNull { it.id == coffeeId }
+    override suspend fun getRoasterNames(): List<String> = roasterNames()
     override suspend fun getRecipes(coffeeId: Int): List<Recipe> = recipes.filter { it.coffeeId == coffeeId }
 
     override suspend fun addCoffee(coffee: Coffee) {
