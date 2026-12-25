@@ -24,6 +24,7 @@ class RecipeEditorScreenModel(
     private val navigationEvents = Channel<NavigationEvent>(Channel.BUFFERED)
     val navigation = navigationEvents.receiveAsFlow()
     private val showDeleteConfirmationDialog = MutableStateFlow(false)
+    private var leaving = false
 
     fun saveRecipe(
         temperature: Int,
@@ -34,7 +35,7 @@ class RecipeEditorScreenModel(
         notes: String,
         rating: Int,
     ) {
-        viewModelScope.launch {
+        leaveAfter {
             if (recipe != null) {
                 // Edit mode - update existing recipe
                 repository.updateRecipe(
@@ -64,7 +65,7 @@ class RecipeEditorScreenModel(
                 )
             }
 
-            navigationEvents.send(NavigationEvent.Back)
+            NavigationEvent.Back
         }
     }
 
@@ -73,11 +74,11 @@ class RecipeEditorScreenModel(
     }
 
     fun onConfirmDeleteClick() {
-        viewModelScope.launch {
+        leaveAfter {
             recipe?.let {
                 repository.removeRecipe(it)
             }
-            navigationEvents.send(NavigationEvent.Back)
+            NavigationEvent.Back
         }
     }
 
@@ -86,16 +87,17 @@ class RecipeEditorScreenModel(
     }
 
     fun onDuplicateClick() {
-        viewModelScope.launch {
-            recipe?.let {
-                val newRecipe = repository.addRecipe(
-                    recipe = it.copy(
-                        id = 0
-                    )
-                )
-                navigationEvents.send(NavigationEvent.Replace(newRecipe))
-            }
+        if (recipe == null) return
+        leaveAfter {
+            NavigationEvent.Replace(repository.addRecipe(recipe.copy(id = 0)))
         }
+    }
+
+    /** Every action here closes the editor, so only the first one runs and repeated taps are ignored. */
+    private fun leaveAfter(action: suspend () -> NavigationEvent) {
+        if (leaving) return
+        leaving = true
+        viewModelScope.launch { navigationEvents.send(action()) }
     }
 
     fun getShowDeleteConfirmationDialog(): StateFlow<Boolean> = showDeleteConfirmationDialog

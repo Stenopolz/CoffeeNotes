@@ -54,7 +54,8 @@ class SettingsScreen(private val navigateBack: () -> Unit) {
             screenModel.messageEvents.collect { snackbarHostState.showSnackbar(it) }
         }
 
-        BackHandler(true) { if (!isLoading) navigateBack() }
+        // Keep the user here until the import or export is finished
+        BackHandler(isLoading) { }
 
         Scaffold(
             snackbarHost = {

@@ -60,34 +60,36 @@ fun App() {
         val navigator = rememberNavController()
         val repository = KoinPlatform.getKoin().get<CoffeeRepository>()
         NavHost(navigator, startDestination = HOME) {
-            composable(HOME) {
+            composable(HOME) { entry ->
                 HomeScreen.Content(
-                    navigateToDetails = { navigator.navigate("coffee/${it.id}") },
-                    navigateToAddNewCoffee = { navigator.navigate(NEW_COFFEE) },
-                    navigateToSettings = { navigator.navigate(SETTINGS) },
+                    navigateToDetails = { navigator.ifCurrent(entry) { navigate("coffee/${it.id}") } },
+                    navigateToAddNewCoffee = { navigator.ifCurrent(entry) { navigate(NEW_COFFEE) } },
+                    navigateToSettings = { navigator.ifCurrent(entry) { navigate(SETTINGS) } },
                 )
             }
-            composable(SETTINGS) {
-                SettingsScreen(navigateBack = { navigator.popBackStack() }).Content()
+            composable(SETTINGS) { entry ->
+                SettingsScreen(navigateBack = { navigator.ifCurrent(entry) { popBackStack() } }).Content()
             }
-            composable(NEW_COFFEE) {
-                CoffeeEditorScreen(navigateBack = { navigator.popBackStack() }).Content()
+            composable(NEW_COFFEE) { entry ->
+                CoffeeEditorScreen(navigateBack = { navigator.ifCurrent(entry) { popBackStack() } }).Content()
             }
             composable(DETAILS, arguments = listOf(navArgument("coffeeId") { type = NavType.IntType })) { entry ->
                 val coffeeId = requireNotNull(entry.arguments).read { getInt("coffeeId") }
                 RequiredData(entry, navigator, load = { repository.getCoffee(coffeeId) }) {
                     CoffeeDetailsScreen(
                         coffee = it,
-                        navigateBack = { navigator.popBackStack() },
-                        editCoffee = { item -> navigator.navigate("coffee/${item.id}/edit") },
-                        editRecipe = { item, recipe -> navigator.navigate(recipeRoute(item.id, recipe?.id ?: NEW_RECIPE_ID)) },
+                        navigateBack = { navigator.ifCurrent(entry) { popBackStack() } },
+                        editCoffee = { item -> navigator.ifCurrent(entry) { navigate("coffee/${item.id}/edit") } },
+                        editRecipe = { item, recipe ->
+                            navigator.ifCurrent(entry) { navigate(recipeRoute(item.id, recipe?.id ?: NEW_RECIPE_ID)) }
+                        },
                     ).Content()
                 }
             }
             composable(EDIT_COFFEE, arguments = listOf(navArgument("coffeeId") { type = NavType.IntType })) { entry ->
                 val coffeeId = requireNotNull(entry.arguments).read { getInt("coffeeId") }
                 RequiredData(entry, navigator, load = { repository.getCoffee(coffeeId) }) {
-                    CoffeeEditorScreen(it, navigateBack = { navigator.popBackStack() }).Content()
+                    CoffeeEditorScreen(it, navigateBack = { navigator.ifCurrent(entry) { popBackStack() } }).Content()
                 }
             }
             composable(
@@ -104,10 +106,12 @@ fun App() {
                     RecipeEditorScreen(
                         coffee = it.coffee,
                         recipe = it.recipe,
-                        navigateBack = { navigator.popBackStack() },
+                        navigateBack = { navigator.ifCurrent(entry) { popBackStack() } },
                         replaceRecipe = { recipe ->
-                            navigator.navigate(recipeRoute(coffeeId, recipe.id)) {
-                                popUpTo(entry.destination.id) { inclusive = true }
+                            navigator.ifCurrent(entry) {
+                                navigate(recipeRoute(coffeeId, recipe.id)) {
+                                    popUpTo(entry.destination.id) { inclusive = true }
+                                }
                             }
                         },
                     ).Content()
@@ -115,6 +119,14 @@ fun App() {
             }
         }
     }
+}
+
+/**
+ * Runs [action] only while [entry] is the current destination. A screen stays clickable while it animates out,
+ * so without this check a double tap would navigate twice and could even pop the start destination.
+ */
+private inline fun NavHostController.ifCurrent(entry: NavBackStackEntry, action: NavHostController.() -> Unit) {
+    if (currentBackStackEntry?.id == entry.id) action()
 }
 
 @Composable

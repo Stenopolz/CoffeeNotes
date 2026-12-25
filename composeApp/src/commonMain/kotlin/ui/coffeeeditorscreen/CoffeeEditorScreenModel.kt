@@ -14,6 +14,7 @@ class CoffeeEditorScreenModel(
 ) : ViewModel() {
     private val backEvents = Channel<Unit>(Channel.BUFFERED)
     val navigateBack = backEvents.receiveAsFlow()
+    private var saving = false
 
     fun saveCoffee(
         title: String,
@@ -21,6 +22,8 @@ class CoffeeEditorScreenModel(
         roaster: String,
         rating: String,
     ) {
+        if (saving) return
+        saving = true
         viewModelScope.launch {
             if (coffee != null) {
                 // Edit mode - update existing coffee
