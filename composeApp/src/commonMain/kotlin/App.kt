@@ -40,9 +40,13 @@ private data class CoffeeDetails(val coffeeId: Int)
 @Serializable
 private data class CoffeeEditor(val coffeeId: Int? = null)
 
-/** Without a [recipeId] the editor creates a new recipe. */
+/** Without a [recipeId] the editor creates a new recipe. [isDuplicate] tells the user that they are editing a copy. */
 @Serializable
-private data class RecipeEditor(val coffeeId: Int, val recipeId: Int? = null)
+private data class RecipeEditor(
+    val coffeeId: Int,
+    val recipeId: Int? = null,
+    val isDuplicate: Boolean = false,
+)
 
 internal data class RecipeEditorData(val coffee: Coffee, val recipe: Recipe?)
 
@@ -105,10 +109,11 @@ fun App() {
                     RecipeEditorScreen(
                         coffee = it.coffee,
                         recipe = it.recipe,
+                        isDuplicate = route.isDuplicate,
                         navigateBack = { navigator.ifCurrent(entry) { popBackStack() } },
                         replaceRecipe = { recipe ->
                             navigator.ifCurrent(entry) {
-                                navigate(RecipeEditor(route.coffeeId, recipe.id)) {
+                                navigate(RecipeEditor(route.coffeeId, recipe.id, isDuplicate = true)) {
                                     popUpTo<RecipeEditor> { inclusive = true }
                                 }
                             }

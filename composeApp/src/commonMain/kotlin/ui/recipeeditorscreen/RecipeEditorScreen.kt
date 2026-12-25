@@ -34,7 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,7 +60,6 @@ import coffeenotes.composeapp.generated.resources.total_brew_time
 import coffeenotes.composeapp.generated.resources.water_amount
 import data.Coffee
 import data.Recipe
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
@@ -70,6 +68,7 @@ import org.koin.mp.KoinPlatform
 class RecipeEditorScreen(
     private val coffee: Coffee,
     private val recipe: Recipe? = null,
+    private val isDuplicate: Boolean = false,
     private val navigateBack: () -> Unit,
     private val replaceRecipe: (Recipe) -> Unit,
 ) {
@@ -95,7 +94,14 @@ class RecipeEditorScreen(
         val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsState()
         var showMenu by remember(recipe?.id) { mutableStateOf(false) }
         val snackbarHostState = remember { SnackbarHostState() }
-        val scope = rememberCoroutineScope()
+        val duplicateMessage = stringResource(Res.string.editing_duplicated_recipe)
+        var showDuplicateMessage by rememberSaveable { mutableStateOf(isDuplicate) }
+        LaunchedEffect(Unit) {
+            if (showDuplicateMessage) {
+                showDuplicateMessage = false
+                snackbarHostState.showSnackbar(duplicateMessage)
+            }
+        }
 
         var temperature by rememberSaveable { mutableStateOf(recipe?.temperature?.toString() ?: "") }
         var totalTime by rememberSaveable { mutableStateOf(recipe?.totalTimeSeconds?.toString() ?: "") }
@@ -183,8 +189,6 @@ class RecipeEditorScreen(
                                     },
                                     onClick = screenModel::onDeleteClick
                                 )
-                                val snackbarMessage =
-                                    stringResource(Res.string.editing_duplicated_recipe)
                                 DropdownMenuItem(
                                     text = {
                                         Text(
@@ -198,14 +202,7 @@ class RecipeEditorScreen(
                                             contentDescription = stringResource(Res.string.duplicate)
                                         )
                                     },
-                                    onClick = {
-                                        screenModel.onDuplicateClick()
-                                        scope.launch {
-                                            snackbarHostState.showSnackbar(
-                                                message = snackbarMessage,
-                                            )
-                                        }
-                                    }
+                                    onClick = screenModel::onDuplicateClick
                                 )
                             }
                         }
