@@ -39,113 +39,117 @@ import org.koin.mp.KoinPlatform
 import ui.EditorState
 import ui.LoadingIndicator
 
-@OptIn(ExperimentalMaterial3Api::class)
-class CoffeeEditorScreen(
-    private val coffeeId: Int? = null,
-    private val navigateBack: () -> Unit,
+@Composable
+fun CoffeeEditorScreen(
+    coffeeId: Int?,
+    navigateBack: () -> Unit,
 ) {
-
-    @Composable
-    fun Content() {
-        val screenModel = viewModel {
-            KoinPlatform.getKoin().get<CoffeeEditorScreenModel> { parametersOf(coffeeId) }
-        }
-        val currentNavigateBack by rememberUpdatedState(navigateBack)
-        LaunchedEffect(screenModel) {
-            screenModel.navigateBack.collect { currentNavigateBack() }
-        }
-
-        val state by screenModel.state.collectAsState()
-        when (val current = state) {
-            EditorState.Loading -> LoadingIndicator()
-            is EditorState.Ready -> Editor(coffee = current.item, screenModel = screenModel)
-        }
+    val screenModel = viewModel {
+        KoinPlatform.getKoin().get<CoffeeEditorScreenModel> { parametersOf(coffeeId) }
+    }
+    val currentNavigateBack by rememberUpdatedState(navigateBack)
+    LaunchedEffect(screenModel) {
+        screenModel.navigateBack.collect { currentNavigateBack() }
     }
 
-    @Composable
-    private fun Editor(coffee: Coffee?, screenModel: CoffeeEditorScreenModel) {
-        val isEditMode = coffee != null
-
-        var title by rememberSaveable { mutableStateOf(coffee?.title ?: "") }
-        var origin by rememberSaveable { mutableStateOf(coffee?.origin ?: "") }
-        var roaster by rememberSaveable { mutableStateOf(coffee?.roaster ?: "") }
-        var rating by rememberSaveable { mutableStateOf(coffee?.rating?.toString() ?: "0") }
-        val digitsPattern = remember { Regex("^\\d*\$") }
-
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = if (isEditMode) stringResource(Res.string.edit_coffee) else stringResource(Res.string.add_new_coffee),
-                            style = MaterialTheme.typography.headlineSmall
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = {
-                                navigateBack()
-                            }
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                        }
-                    },
-                    actions = {
-                        IconButton(
-                            modifier = Modifier,
-                            onClick = {
-                                screenModel.saveCoffee(title, origin, roaster, rating)
-                            }
-                        ) {
-                            Icon(Icons.Filled.Save, contentDescription = stringResource(Res.string.save))
-                        }
-                    }
-                )
-            },
-        ) { paddingValues ->
-            Column(
-                modifier = Modifier.fillMaxSize()
-                    .padding(
-                        top = paddingValues.calculateTopPadding(),
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = paddingValues.calculateBottomPadding()
-                    ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text(stringResource(Res.string.coffee_name)) }
-                )
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = origin,
-                    onValueChange = { origin = it },
-                    label = { Text(stringResource(Res.string.country_of_origin)) }
-                )
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = roaster,
-                    onValueChange = { roaster = it },
-                    label = { Text(stringResource(Res.string.roaster_name)) }
-                )
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = rating,
-                    onValueChange = {
-                        if (it.matches(digitsPattern)) {
-                            rating = it
-                        }
-                    },
-                    label = { Text(stringResource(Res.string.rating_1_10)) },
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        keyboardType = KeyboardType.Number
-                    ),
-                )
-            }
-        }
+    val state by screenModel.state.collectAsState()
+    when (val current = state) {
+        EditorState.Loading -> LoadingIndicator()
+        is EditorState.Ready -> Editor(
+            coffee = current.item,
+            screenModel = screenModel,
+            navigateBack = navigateBack,
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Editor(
+    coffee: Coffee?,
+    screenModel: CoffeeEditorScreenModel,
+    navigateBack: () -> Unit,
+) {
+    val isEditMode = coffee != null
+
+    var title by rememberSaveable { mutableStateOf(coffee?.title ?: "") }
+    var origin by rememberSaveable { mutableStateOf(coffee?.origin ?: "") }
+    var roaster by rememberSaveable { mutableStateOf(coffee?.roaster ?: "") }
+    var rating by rememberSaveable { mutableStateOf(coffee?.rating?.toString() ?: "0") }
+    val digitsPattern = remember { Regex("^\\d*\$") }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = if (isEditMode) stringResource(Res.string.edit_coffee) else stringResource(Res.string.add_new_coffee),
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = {
+                            navigateBack()
+                        }
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                    }
+                },
+                actions = {
+                    IconButton(
+                        modifier = Modifier,
+                        onClick = {
+                            screenModel.saveCoffee(title, origin, roaster, rating)
+                        }
+                    ) {
+                        Icon(Icons.Filled.Save, contentDescription = stringResource(Res.string.save))
+                    }
+                }
+            )
+        },
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .padding(
+                    top = paddingValues.calculateTopPadding(),
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = paddingValues.calculateBottomPadding()
+                ),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = title,
+                onValueChange = { title = it },
+                label = { Text(stringResource(Res.string.coffee_name)) }
+            )
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = origin,
+                onValueChange = { origin = it },
+                label = { Text(stringResource(Res.string.country_of_origin)) }
+            )
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = roaster,
+                onValueChange = { roaster = it },
+                label = { Text(stringResource(Res.string.roaster_name)) }
+            )
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = rating,
+                onValueChange = {
+                    if (it.matches(digitsPattern)) {
+                        rating = it
+                    }
+                },
+                label = { Text(stringResource(Res.string.rating_1_10)) },
+                keyboardOptions = KeyboardOptions.Default.copy(
+                    keyboardType = KeyboardType.Number
+                ),
+            )
+        }
+    }
+}

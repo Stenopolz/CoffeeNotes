@@ -42,170 +42,169 @@ import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
+@Composable
+fun HomeScreen(
+    navigateToDetails: (coffeeId: Int) -> Unit,
+    navigateToAddNewCoffee: () -> Unit,
+    navigateToSettings: () -> Unit,
+) {
+    val screenModel = viewModel { KoinPlatform.getKoin().get<HomeScreenModel>() }
+    val coffeeList by screenModel.getCoffee().collectAsState()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { screenModel.onStart() }
+
+    MainContent(
+        navigateToDetails = navigateToDetails,
+        navigateToAddNewCoffee = navigateToAddNewCoffee,
+        navigateToSettings = navigateToSettings,
+        screenModel = screenModel,
+        coffeeList = coffeeList,
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
-object HomeScreen {
-    @Composable
-    fun Content(
-        navigateToDetails: (coffeeId: Int) -> Unit,
-        navigateToAddNewCoffee: () -> Unit,
-        navigateToSettings: () -> Unit,
-    ) {
-        val screenModel = viewModel { KoinPlatform.getKoin().get<HomeScreenModel>() }
-        val coffeeList by screenModel.getCoffee().collectAsState()
-
-        LifecycleEventEffect(Lifecycle.Event.ON_START) { screenModel.onStart() }
-
-        MainContent(
-            navigateToDetails = navigateToDetails,
-            navigateToAddNewCoffee = navigateToAddNewCoffee,
-            navigateToSettings = navigateToSettings,
-            screenModel = screenModel,
-            coffeeList = coffeeList,
-        )
-    }
-
-    @Composable
-    private fun MainContent(
-        navigateToDetails: (coffeeId: Int) -> Unit,
-        navigateToAddNewCoffee: () -> Unit,
-        navigateToSettings: () -> Unit,
-        screenModel: HomeScreenModel,
-        coffeeList: List<Coffee>,
-    ) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(Res.string.app_name),
-                            style = MaterialTheme.typography.headlineSmall
-                        )
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = navigateToSettings,
-                        ) {
-                            Icon(
-                                Icons.Filled.Settings,
-                                contentDescription = stringResource(Res.string.settings)
-                            )
-                        }
-                    }
-                )
-            },
-            bottomBar = {
-                Box(
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Button(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        onClick = navigateToAddNewCoffee
+@Composable
+private fun MainContent(
+    navigateToDetails: (coffeeId: Int) -> Unit,
+    navigateToAddNewCoffee: () -> Unit,
+    navigateToSettings: () -> Unit,
+    screenModel: HomeScreenModel,
+    coffeeList: List<Coffee>,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(Res.string.app_name),
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                },
+                actions = {
+                    IconButton(
+                        onClick = navigateToSettings,
                     ) {
-                        Text(
-                            text = stringResource(Res.string.add_new_coffee),
-                            style = MaterialTheme.typography.titleLarge
+                        Icon(
+                            Icons.Filled.Settings,
+                            contentDescription = stringResource(Res.string.settings)
                         )
                     }
+                }
+            )
+        },
+        bottomBar = {
+            Box(
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+                contentAlignment = Alignment.Center
+            ) {
+                Button(
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    onClick = navigateToAddNewCoffee
+                ) {
+                    Text(
+                        text = stringResource(Res.string.add_new_coffee),
+                        style = MaterialTheme.typography.titleLarge
+                    )
                 }
             }
-        ) { paddingValues ->
-            val searchFieldState = screenModel.searchFieldState
+        }
+    ) { paddingValues ->
+        val searchFieldState = screenModel.searchFieldState
 
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .consumeWindowInsets(paddingValues)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                stickyHeader {
-                    SearchBarRow(searchFieldState)
-                }
-                items(coffeeList) { coffee ->
-                    CoffeeRow(coffee) {
-                        navigateToDetails(coffee.id)
-                    }
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            stickyHeader {
+                SearchBarRow(searchFieldState)
+            }
+            items(coffeeList) { coffee ->
+                CoffeeRow(coffee) {
+                    navigateToDetails(coffee.id)
                 }
             }
         }
     }
+}
 
-    @Composable
-    private fun SearchBarRow(searchFieldState: TextFieldState) {
-        SearchBar(
-            modifier = Modifier
-                .padding(bottom = 16.dp)
-                .fillMaxWidth(),
-            shape = SearchBarDefaults.inputFieldShape,
-            inputField = {
-                SearchBarDefaults.InputField(
-                    query = searchFieldState.text.toString(),
-                    onQueryChange = {
-                        searchFieldState.edit { replace(0, length, it) }
-                    },
-                    onSearch = { /* No-op */ },
-                    expanded = false,
-                    onExpandedChange = { },
-                    placeholder = { Text(stringResource(Res.string.search_coffee_placeholder)) },
-                    trailingIcon = {
-                        if (searchFieldState.text.isNotEmpty()) {
-                            IconButton(
-                                onClick = {
-                                    searchFieldState.clearText()
-                                }
-                            ) {
-                                Icon(Icons.Filled.Clear, contentDescription = stringResource(Res.string.clear))
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SearchBarRow(searchFieldState: TextFieldState) {
+    SearchBar(
+        modifier = Modifier
+            .padding(bottom = 16.dp)
+            .fillMaxWidth(),
+        shape = SearchBarDefaults.inputFieldShape,
+        inputField = {
+            SearchBarDefaults.InputField(
+                query = searchFieldState.text.toString(),
+                onQueryChange = {
+                    searchFieldState.edit { replace(0, length, it) }
+                },
+                onSearch = { /* No-op */ },
+                expanded = false,
+                onExpandedChange = { },
+                placeholder = { Text(stringResource(Res.string.search_coffee_placeholder)) },
+                trailingIcon = {
+                    if (searchFieldState.text.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                searchFieldState.clearText()
                             }
+                        ) {
+                            Icon(Icons.Filled.Clear, contentDescription = stringResource(Res.string.clear))
                         }
                     }
-                )
-            },
-            expanded = false,
-            onExpandedChange = { /* No-op */ }
-        ) { /* No-op */ }
-    }
+                }
+            )
+        },
+        expanded = false,
+        onExpandedChange = { /* No-op */ }
+    ) { /* No-op */ }
+}
 
-    @Composable
-    private fun CoffeeRow(
-        coffee: Coffee,
-        onClick: () -> Unit,
+@Composable
+private fun CoffeeRow(
+    coffee: Coffee,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
     ) {
-        Card(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 8.dp,
+                )
         ) {
-            Column(
-                modifier = Modifier
-                    .padding(
-                        horizontal = 16.dp,
-                        vertical = 8.dp,
-                    )
-            ) {
-                Text(
-                    text = coffee.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    modifier = Modifier.padding(
-                        top = 8.dp
-                    ),
-                    text = coffee.origin,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = coffee.roaster,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = stringResource(Res.string.rating_format, coffee.rating),
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
+            Text(
+                text = coffee.title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                modifier = Modifier.padding(
+                    top = 8.dp
+                ),
+                text = coffee.origin,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = coffee.roaster,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = stringResource(Res.string.rating_format, coffee.rating),
+                style = MaterialTheme.typography.titleMedium
+            )
         }
     }
 }

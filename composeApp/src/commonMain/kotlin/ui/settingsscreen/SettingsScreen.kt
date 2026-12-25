@@ -39,122 +39,119 @@ import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
-@OptIn(ExperimentalMaterial3Api::class)
-class SettingsScreen(private val navigateBack: () -> Unit) {
-    @OptIn(ExperimentalComposeUiApi::class)
-    @Composable
-    fun Content() {
-        val snackbarHostState = remember { SnackbarHostState() }
-        val screenModel = viewModel {
-            KoinPlatform.getKoin().get<SettingsScreenModel>()
-        }
-        val isLoading by screenModel.isLoading.collectAsState()
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@Composable
+fun SettingsScreen(navigateBack: () -> Unit) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val screenModel = viewModel {
+        KoinPlatform.getKoin().get<SettingsScreenModel>()
+    }
+    val isLoading by screenModel.isLoading.collectAsState()
 
-        LaunchedEffect(screenModel, snackbarHostState) {
-            screenModel.messageEvents.collect { snackbarHostState.showSnackbar(it) }
-        }
+    LaunchedEffect(screenModel, snackbarHostState) {
+        screenModel.messageEvents.collect { snackbarHostState.showSnackbar(it) }
+    }
 
-        // Keep the user here until the import or export is finished
-        BackHandler(isLoading) { }
+    // Keep the user here until the import or export is finished
+    BackHandler(isLoading) { }
 
-        Scaffold(
-            snackbarHost = {
-                SnackbarHost(hostState = snackbarHostState)
-            },
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(Res.string.settings),
-                            style = MaterialTheme.typography.headlineSmall
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = { if (!isLoading) navigateBack() }
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(Res.string.back)
-                            )
-                        }
-                    },
-                )
-            },
-        ) { paddingValues ->
-
-            if (isLoading) {
-                Column(
-                    modifier = Modifier.fillMaxSize()
-                        .padding(
-                            top = paddingValues.calculateTopPadding(),
-                            bottom = paddingValues.calculateBottomPadding(),
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    CircularProgressIndicator()
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState)
+        },
+        topBar = {
+            TopAppBar(
+                title = {
                     Text(
-                        modifier = Modifier.padding(top = 8.dp),
-                        text = stringResource(Res.string.processing),
-                        style = MaterialTheme.typography.bodyMedium
+                        text = stringResource(Res.string.settings),
+                        style = MaterialTheme.typography.headlineSmall
                     )
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(
-                            top = paddingValues.calculateTopPadding(),
-                            bottom = paddingValues.calculateBottomPadding(),
-                            start = 16.dp,
-                            end = 16.dp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    SettingsRow(
-                        icon = Icons.Default.Backup,
-                        iconDescription = stringResource(Res.string.backup),
-                        text = stringResource(Res.string.export_database),
-                        onClick = { screenModel.exportDatabase() }
-                    )
-                    HorizontalDivider()
-                    SettingsRow(
-                        icon = Icons.Default.Restore,
-                        iconDescription = stringResource(Res.string.restore),
-                        text = stringResource(Res.string.import_database),
-                        onClick = { screenModel.importDatabase() }
-                    )
-                }
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = { if (!isLoading) navigateBack() }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(Res.string.back)
+                        )
+                    }
+                },
+            )
+        },
+    ) { paddingValues ->
+
+        if (isLoading) {
+            Column(
+                modifier = Modifier.fillMaxSize()
+                    .padding(
+                        top = paddingValues.calculateTopPadding(),
+                        bottom = paddingValues.calculateBottomPadding(),
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                CircularProgressIndicator()
+                Text(
+                    modifier = Modifier.padding(top = 8.dp),
+                    text = stringResource(Res.string.processing),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        top = paddingValues.calculateTopPadding(),
+                        bottom = paddingValues.calculateBottomPadding(),
+                        start = 16.dp,
+                        end = 16.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SettingsRow(
+                    icon = Icons.Default.Backup,
+                    iconDescription = stringResource(Res.string.backup),
+                    text = stringResource(Res.string.export_database),
+                    onClick = { screenModel.exportDatabase() }
+                )
+                HorizontalDivider()
+                SettingsRow(
+                    icon = Icons.Default.Restore,
+                    iconDescription = stringResource(Res.string.restore),
+                    text = stringResource(Res.string.import_database),
+                    onClick = { screenModel.importDatabase() }
+                )
             }
         }
     }
+}
 
-    @Composable
-    private fun SettingsRow(
-        icon: ImageVector,
-        iconDescription: String,
-        text: String,
-        onClick: () -> Unit
+@Composable
+private fun SettingsRow(
+    icon: ImageVector,
+    iconDescription: String,
+    text: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Start
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start
-        ) {
-            Icon(
-                modifier = Modifier.padding(end = 16.dp),
-                imageVector = icon,
-                tint = MaterialTheme.colorScheme.primary,
-                contentDescription = iconDescription,
-            )
-            Text(
-                modifier = Modifier,
-                text = text,
-                style = MaterialTheme.typography.headlineSmall
-            )
-        }
+        Icon(
+            modifier = Modifier.padding(end = 16.dp),
+            imageVector = icon,
+            tint = MaterialTheme.colorScheme.primary,
+            contentDescription = iconDescription,
+        )
+        Text(
+            modifier = Modifier,
+            text = text,
+            style = MaterialTheme.typography.headlineSmall
+        )
     }
 }

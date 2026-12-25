@@ -18,14 +18,14 @@ internal fun AppNavHost() {
     val navigator = rememberNavController()
     NavHost(navigator, startDestination = Home) {
         composable<Home> { entry ->
-            HomeScreen.Content(
+            HomeScreen(
                 navigateToDetails = { navigator.ifCurrent(entry) { navigate(CoffeeDetails(it)) } },
                 navigateToAddNewCoffee = { navigator.ifCurrent(entry) { navigate(CoffeeEditor()) } },
                 navigateToSettings = { navigator.ifCurrent(entry) { navigate(Settings) } },
             )
         }
         composable<Settings> { entry ->
-            SettingsScreen(navigateBack = { navigator.ifCurrent(entry) { popBackStack() } }).Content()
+            SettingsScreen(navigateBack = { navigator.ifCurrent(entry) { popBackStack() } })
         }
         composable<CoffeeDetails> { entry ->
             CoffeeDetailsScreen(
@@ -35,13 +35,13 @@ internal fun AppNavHost() {
                 editRecipe = { coffeeId, recipeId ->
                     navigator.ifCurrent(entry) { navigate(RecipeEditor(coffeeId, recipeId)) }
                 },
-            ).Content()
+            )
         }
         composable<CoffeeEditor> { entry ->
             CoffeeEditorScreen(
                 coffeeId = entry.toRoute<CoffeeEditor>().coffeeId,
                 navigateBack = { navigator.ifCurrent(entry) { popBackStack() } },
-            ).Content()
+            )
         }
         composable<RecipeEditor> { entry ->
             val route = entry.toRoute<RecipeEditor>()
@@ -57,7 +57,7 @@ internal fun AppNavHost() {
                         }
                     }
                 },
-            ).Content()
+            )
         }
     }
 }
