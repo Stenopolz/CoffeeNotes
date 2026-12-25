@@ -1,3 +1,5 @@
+package navigation
+
 import data.Coffee
 import data.Recipe
 import domain.CoffeeRepository
