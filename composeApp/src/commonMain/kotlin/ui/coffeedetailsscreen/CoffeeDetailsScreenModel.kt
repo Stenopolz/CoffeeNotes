@@ -13,38 +13,39 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 class CoffeeDetailsScreenModel(
-    private val coffee: Coffee,
+    private val coffeeId: Int,
     private val repository: CoffeeRepository,
 ) : ViewModel() {
     private val backEvents = Channel<Unit>(Channel.BUFFERED)
     val navigateBack = backEvents.receiveAsFlow()
     private val recipeList = MutableStateFlow<List<Recipe>>(emptyList())
-    private val displayedCoffee = MutableStateFlow(coffee)
+    private val displayedCoffee = MutableStateFlow<Coffee?>(null)
     private val showDeleteConfirmationDialog = MutableStateFlow(false)
     private var leaving = false
 
     fun onStart() {
         viewModelScope.launch {
-            val currentCoffee = repository.getCoffee(coffee.id)
+            val currentCoffee = repository.getCoffee(coffeeId)
             if (currentCoffee == null) {
                 Logger.w("Cannot show coffee details: coffee is missing")
                 requestBack()
                 return@launch
             }
             displayedCoffee.value = currentCoffee
-            recipeList.value = repository.getRecipes(coffee.id)
+            recipeList.value = repository.getRecipes(coffeeId)
         }
     }
 
     fun getRecipes(): StateFlow<List<Recipe>> = recipeList
 
-    fun getCoffee(): StateFlow<Coffee> = displayedCoffee
+    fun getCoffee(): StateFlow<Coffee?> = displayedCoffee
 
     fun onDeleteClick() {
         showDeleteConfirmationDialog.value = true
     }
 
     fun onConfirmDeleteClick() {
+        val coffee = displayedCoffee.value ?: return
         viewModelScope.launch {
             repository.removeCoffee(coffee)
             requestBack()

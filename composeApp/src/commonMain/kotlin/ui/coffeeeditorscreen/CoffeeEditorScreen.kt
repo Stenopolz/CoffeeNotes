@@ -19,6 +19,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,23 +36,34 @@ import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
+import ui.EditorState
+import ui.LoadingIndicator
 
 @OptIn(ExperimentalMaterial3Api::class)
 class CoffeeEditorScreen(
-    private val coffee: Coffee? = null,
+    private val coffeeId: Int? = null,
     private val navigateBack: () -> Unit,
 ) {
 
     @Composable
     fun Content() {
         val screenModel = viewModel {
-            KoinPlatform.getKoin().get<CoffeeEditorScreenModel> { parametersOf(coffee) }
+            KoinPlatform.getKoin().get<CoffeeEditorScreenModel> { parametersOf(coffeeId) }
         }
         val currentNavigateBack by rememberUpdatedState(navigateBack)
         LaunchedEffect(screenModel) {
             screenModel.navigateBack.collect { currentNavigateBack() }
         }
 
+        val state by screenModel.state.collectAsState()
+        when (val current = state) {
+            EditorState.Loading -> LoadingIndicator()
+            is EditorState.Ready -> Editor(coffee = current.item, screenModel = screenModel)
+        }
+    }
+
+    @Composable
+    private fun Editor(coffee: Coffee?, screenModel: CoffeeEditorScreenModel) {
         val isEditMode = coffee != null
 
         var title by rememberSaveable { mutableStateOf(coffee?.title ?: "") }

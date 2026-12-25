@@ -2,19 +2,43 @@ package ui.coffeeeditorscreen
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import data.Coffee
 import domain.CoffeeRepository
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import ui.EditorState
 
 class CoffeeEditorScreenModel(
-    private val coffee: Coffee?,
+    private val coffeeId: Int?,
     private val repository: CoffeeRepository,
 ) : ViewModel() {
     private val backEvents = Channel<Unit>(Channel.BUFFERED)
     val navigateBack = backEvents.receiveAsFlow()
     private var saving = false
+    private val editorState = MutableStateFlow<EditorState<Coffee>>(
+        if (coffeeId == null) EditorState.Ready(null) else EditorState.Loading
+    )
+    val state = editorState.asStateFlow()
+
+    init {
+        if (coffeeId != null) load(coffeeId)
+    }
+
+    private fun load(coffeeId: Int) {
+        viewModelScope.launch {
+            val coffee = repository.getCoffee(coffeeId)
+            if (coffee == null) {
+                Logger.w("Cannot edit coffee: coffee is missing")
+                backEvents.send(Unit)
+            } else {
+                editorState.value = EditorState.Ready(coffee)
+            }
+        }
+    }
 
     fun saveCoffee(
         title: String,
@@ -22,6 +46,7 @@ class CoffeeEditorScreenModel(
         roaster: String,
         rating: String,
     ) {
+        val coffee = (editorState.value as? EditorState.Ready ?: return).item
         if (saving) return
         saving = true
         viewModelScope.launch {

@@ -37,8 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import data.Coffee
 import data.Recipe
@@ -47,31 +45,35 @@ import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
+import ui.LoadingIndicator
 
 @OptIn(ExperimentalMaterial3Api::class)
 class CoffeeDetailsScreen(
-    private val coffee: Coffee,
+    private val coffeeId: Int,
     private val navigateBack: () -> Unit,
-    private val editCoffee: (Coffee) -> Unit,
-    private val editRecipe: (Coffee, Recipe?) -> Unit,
+    private val editCoffee: (coffeeId: Int) -> Unit,
+    private val editRecipe: (coffeeId: Int, recipeId: Int?) -> Unit,
 ) {
     @Composable
     fun Content() {
         val screenModel = viewModel {
-            KoinPlatform.getKoin().get<CoffeeDetailsScreenModel> { parametersOf(coffee) }
+            KoinPlatform.getKoin().get<CoffeeDetailsScreenModel> { parametersOf(coffeeId) }
         }
         val currentNavigateBack by rememberUpdatedState(navigateBack)
-        val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(screenModel, lifecycle) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                screenModel.navigateBack.collect { currentNavigateBack() }
-            }
+        LaunchedEffect(screenModel) {
+            screenModel.navigateBack.collect { currentNavigateBack() }
         }
-        val displayedCoffee by screenModel.getCoffee().collectAsState()
+        val coffee by screenModel.getCoffee().collectAsState()
         val recipeList by screenModel.getRecipes().collectAsState()
         val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsState()
 
         LifecycleEventEffect(Lifecycle.Event.ON_START) { screenModel.onStart() }
+
+        val displayedCoffee = coffee
+        if (displayedCoffee == null) {
+            LoadingIndicator()
+            return
+        }
 
         Scaffold(
             topBar = {
@@ -100,7 +102,7 @@ class CoffeeDetailsScreen(
                         }
                         IconButton(
                             onClick = {
-                                editCoffee(displayedCoffee)
+                                editCoffee(coffeeId)
                             }
                         ) {
                             Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.edit_coffee))
@@ -129,7 +131,7 @@ class CoffeeDetailsScreen(
                 items(recipeList) { recipe ->
                     RecipeRow(
                         recipe = recipe,
-                        onClick = { editRecipe(coffee, recipe) }
+                        onClick = { editRecipe(coffeeId, recipe.id) }
                     )
                 }
             }
@@ -190,7 +192,7 @@ class CoffeeDetailsScreen(
 
             IconButton(
                 onClick = {
-                    editRecipe(coffee, null)
+                    editRecipe(coffeeId, null)
                 }
             ) {
                 Icon(

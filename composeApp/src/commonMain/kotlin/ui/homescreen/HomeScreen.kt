@@ -46,7 +46,7 @@ import org.koin.mp.KoinPlatform
 object HomeScreen {
     @Composable
     fun Content(
-        navigateToDetails: (Coffee) -> Unit,
+        navigateToDetails: (coffeeId: Int) -> Unit,
         navigateToAddNewCoffee: () -> Unit,
         navigateToSettings: () -> Unit,
     ) {
@@ -66,7 +66,7 @@ object HomeScreen {
 
     @Composable
     private fun MainContent(
-        navigateToDetails: (Coffee) -> Unit,
+        navigateToDetails: (coffeeId: Int) -> Unit,
         navigateToAddNewCoffee: () -> Unit,
         navigateToSettings: () -> Unit,
         screenModel: HomeScreenModel,
@@ -126,7 +126,7 @@ object HomeScreen {
                 }
                 items(coffeeList) { coffee ->
                     CoffeeRow(coffee) {
-                        navigateToDetails(coffee)
+                        navigateToDetails(coffee.id)
                     }
                 }
             }

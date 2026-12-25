@@ -58,25 +58,26 @@ import coffeenotes.composeapp.generated.resources.save
 import coffeenotes.composeapp.generated.resources.temperature_celsius
 import coffeenotes.composeapp.generated.resources.total_brew_time
 import coffeenotes.composeapp.generated.resources.water_amount
-import data.Coffee
 import data.Recipe
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
+import ui.EditorState
+import ui.LoadingIndicator
 
 @OptIn(ExperimentalMaterial3Api::class)
 class RecipeEditorScreen(
-    private val coffee: Coffee,
-    private val recipe: Recipe? = null,
+    private val coffeeId: Int,
+    private val recipeId: Int? = null,
     private val isDuplicate: Boolean = false,
     private val navigateBack: () -> Unit,
-    private val replaceRecipe: (Recipe) -> Unit,
+    private val replaceRecipe: (recipeId: Int) -> Unit,
 ) {
     @Composable
     fun Content() {
         val screenModel = viewModel {
             KoinPlatform.getKoin().get<RecipeEditorScreenModel> {
-                parametersOf(coffee, recipe)
+                parametersOf(coffeeId, recipeId)
             }
         }
         val currentNavigateBack by rememberUpdatedState(navigateBack)
@@ -85,14 +86,23 @@ class RecipeEditorScreen(
             screenModel.navigation.collect { event ->
                 when (event) {
                     RecipeEditorScreenModel.NavigationEvent.Back -> currentNavigateBack()
-                    is RecipeEditorScreenModel.NavigationEvent.Replace -> currentReplaceRecipe(event.recipe)
+                    is RecipeEditorScreenModel.NavigationEvent.Replace -> currentReplaceRecipe(event.recipeId)
                 }
             }
         }
 
+        val state by screenModel.state.collectAsState()
+        when (val current = state) {
+            EditorState.Loading -> LoadingIndicator()
+            is EditorState.Ready -> Editor(recipe = current.item, screenModel = screenModel)
+        }
+    }
+
+    @Composable
+    private fun Editor(recipe: Recipe?, screenModel: RecipeEditorScreenModel) {
         val isEditMode = recipe != null
         val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsState()
-        var showMenu by remember(recipe?.id) { mutableStateOf(false) }
+        var showMenu by remember { mutableStateOf(false) }
         val snackbarHostState = remember { SnackbarHostState() }
         val duplicateMessage = stringResource(Res.string.editing_duplicated_recipe)
         var showDuplicateMessage by rememberSaveable { mutableStateOf(isDuplicate) }
