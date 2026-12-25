@@ -2,14 +2,23 @@ package ui.coffeeeditorscreen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +36,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import data.Coffee
@@ -74,7 +85,10 @@ private fun Editor(
 
     var title by rememberSaveable { mutableStateOf(coffee?.title ?: "") }
     var origin by rememberSaveable { mutableStateOf(coffee?.origin ?: "") }
-    var roaster by rememberSaveable { mutableStateOf(coffee?.roaster ?: "") }
+    var roaster by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(coffee?.roaster ?: ""))
+    }
+    val roasterNames by screenModel.roasterNames.collectAsState()
     var rating by rememberSaveable { mutableStateOf(coffee?.rating?.toString() ?: "0") }
     val digitsPattern = remember { Regex("^\\d*\$") }
 
@@ -100,7 +114,7 @@ private fun Editor(
                     IconButton(
                         modifier = Modifier,
                         onClick = {
-                            screenModel.saveCoffee(title, origin, roaster, rating)
+                            screenModel.saveCoffee(title, origin, roaster.text, rating)
                         }
                     ) {
                         Icon(Icons.Filled.Save, contentDescription = stringResource(Res.string.save))
@@ -116,7 +130,10 @@ private fun Editor(
                     start = 16.dp,
                     end = 16.dp,
                     bottom = paddingValues.calculateBottomPadding()
-                ),
+                )
+                .consumeWindowInsets(paddingValues)
+                .imePadding()
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             TextField(
@@ -131,11 +148,10 @@ private fun Editor(
                 onValueChange = { origin = it },
                 label = { Text(stringResource(Res.string.country_of_origin)) }
             )
-            TextField(
-                modifier = Modifier.fillMaxWidth(),
+            RoasterField(
                 value = roaster,
                 onValueChange = { roaster = it },
-                label = { Text(stringResource(Res.string.roaster_name)) }
+                roasterNames = roasterNames,
             )
             TextField(
                 modifier = Modifier.fillMaxWidth(),
@@ -150,6 +166,51 @@ private fun Editor(
                     keyboardType = KeyboardType.Number
                 ),
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RoasterField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    roasterNames: List<String>,
+) {
+    // Opens only when the user types, not when an existing coffee is shown or the cursor moves
+    var expanded by remember { mutableStateOf(false) }
+    val suggestions = remember(value.text, roasterNames) { suggestRoasters(value.text, roasterNames) }
+    val showSuggestions = expanded && suggestions.isNotEmpty()
+
+    ExposedDropdownMenuBox(
+        expanded = showSuggestions,
+        onExpandedChange = { if (!it) expanded = false },
+    ) {
+        TextField(
+            modifier = Modifier.fillMaxWidth()
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+            value = value,
+            onValueChange = {
+                if (it.text != value.text) expanded = true
+                onValueChange(it)
+            },
+            label = { Text(stringResource(Res.string.roaster_name)) }
+        )
+        ExposedDropdownMenu(
+            expanded = showSuggestions,
+            onDismissRequest = { expanded = false },
+        ) {
+            suggestions.forEach { name ->
+                DropdownMenuItem(
+                    text = { Text(name) },
+                    onClick = {
+                        // Put the cursor after the name so that typing continues from there
+                        onValueChange(TextFieldValue(name, selection = TextRange(name.length)))
+                        expanded = false
+                    },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                )
+            }
         }
     }
 }

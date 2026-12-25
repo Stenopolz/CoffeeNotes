@@ -14,6 +14,9 @@ interface CoffeeRepository {
     suspend fun getCoffeeList(): List<Coffee>
     suspend fun getCoffee(coffeeId: Int): Coffee?
     suspend fun searchCoffee(query: String): List<Coffee>
+
+    /** Distinct roaster names, most used first. Names differing only in case are returned once. */
+    suspend fun getRoasterNames(): List<String>
     suspend fun addCoffee(coffee: Coffee)
     suspend fun updateCoffee(coffee: Coffee)
     suspend fun removeCoffee(coffee: Coffee)
@@ -40,6 +43,13 @@ class CoffeeRepositoryImpl(
 
     override suspend fun searchCoffee(query: String): List<Coffee> {
         return coffeeDao.searchCoffee(query).map { it.toAppData() }
+    }
+
+    override suspend fun getRoasterNames(): List<String> {
+        return coffeeDao.getRoasterNames()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
     }
 
     override suspend fun getCoffee(coffeeId: Int): Coffee? =

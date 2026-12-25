@@ -102,6 +102,25 @@ class ScreenModelTest {
     }
 
     @Test
+    fun coffeeEditorLoadsRoasterNames() = runTest {
+        val repository = TestRepository(listOf(coffee), emptyList(), roasterNames = { listOf("Drop", "Koppi") })
+        val new = CoffeeEditorScreenModel(coffeeId = null, repository = repository)
+        val existing = CoffeeEditorScreenModel(coffeeId = 1, repository = repository)
+        advanceUntilIdle()
+        assertEquals(listOf("Drop", "Koppi"), new.roasterNames.value)
+        assertEquals(listOf("Drop", "Koppi"), existing.roasterNames.value)
+    }
+
+    @Test
+    fun coffeeEditorWorksWhenRoasterNamesFailToLoad() = runTest {
+        val repository = TestRepository(listOf(coffee), emptyList(), roasterNames = { error("Broken database") })
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository)
+        advanceUntilIdle()
+        assertEquals(EditorState.Ready(coffee), model.state.value)
+        assertEquals(emptyList(), model.roasterNames.value)
+    }
+
+    @Test
     fun detailsLoadCoffeeAndRecipes() = runTest {
         val model = CoffeeDetailsScreenModel(coffeeId = 1, repository = repository)
         model.onStart()
@@ -135,11 +154,13 @@ class ScreenModelTest {
 private class TestRepository(
     private val coffees: List<Coffee>,
     private val recipes: List<Recipe>,
+    private val roasterNames: () -> List<String> = { emptyList() },
 ) : CoffeeRepository {
     val addedCoffees = mutableListOf<Coffee>()
     val addedRecipes = mutableListOf<Recipe>()
 
     override suspend fun getCoffee(coffeeId: Int): Coffee? = coffees.firstOrNull { it.id == coffeeId }
+    override suspend fun getRoasterNames(): List<String> = roasterNames()
     override suspend fun getRecipes(coffeeId: Int): List<Recipe> = recipes.filter { it.coffeeId == coffeeId }
 
     override suspend fun addCoffee(coffee: Coffee) {
