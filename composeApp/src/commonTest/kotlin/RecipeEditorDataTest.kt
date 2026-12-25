@@ -23,7 +23,7 @@ class RecipeEditorDataTest {
     @Test
     fun newRecipeRequiresCoffeeButNotAnExistingRecipe() = runBlocking {
         val repository = TestRepository(coffee, emptyList())
-        assertEquals(RecipeEditorData(coffee, null), repository.loadRecipeEditorData(1, -1))
+        assertEquals(RecipeEditorData(coffee, null), repository.loadRecipeEditorData(1, null))
         assertEquals(0, repository.recipeQueries)
     }
 

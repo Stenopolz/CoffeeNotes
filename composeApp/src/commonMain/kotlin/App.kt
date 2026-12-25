@@ -9,18 +9,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
-import androidx.savedstate.read
+import androidx.navigation.toRoute
 import co.touchlab.kermit.Logger
 import com.example.compose.AppTheme
 import data.Coffee
 import data.Recipe
 import domain.CoffeeRepository
+import kotlinx.serialization.Serializable
 import org.koin.mp.KoinPlatform
 import ui.coffeedetailsscreen.CoffeeDetailsScreen
 import ui.coffeeeditorscreen.CoffeeEditorScreen
@@ -28,22 +27,28 @@ import ui.homescreen.HomeScreen
 import ui.recipeeditorscreen.RecipeEditorScreen
 import ui.settingsscreen.SettingsScreen
 
-private const val HOME = "home"
-private const val SETTINGS = "settings"
-private const val NEW_COFFEE = "coffee/new"
-private const val DETAILS = "coffee/{coffeeId}"
-private const val EDIT_COFFEE = "coffee/{coffeeId}/edit"
-private const val EDIT_RECIPE = "coffee/{coffeeId}/recipe/{recipeId}"
-private const val NEW_RECIPE_ID = -1
+@Serializable
+private data object Home
 
-private fun recipeRoute(coffeeId: Int, recipeId: Int = NEW_RECIPE_ID) =
-    "coffee/$coffeeId/recipe/$recipeId"
+@Serializable
+private data object Settings
+
+@Serializable
+private data class CoffeeDetails(val coffeeId: Int)
+
+/** Without a [coffeeId] the editor creates a new coffee. */
+@Serializable
+private data class CoffeeEditor(val coffeeId: Int? = null)
+
+/** Without a [recipeId] the editor creates a new recipe. */
+@Serializable
+private data class RecipeEditor(val coffeeId: Int, val recipeId: Int? = null)
 
 internal data class RecipeEditorData(val coffee: Coffee, val recipe: Recipe?)
 
-internal suspend fun CoffeeRepository.loadRecipeEditorData(coffeeId: Int, recipeId: Int): RecipeEditorData? {
+internal suspend fun CoffeeRepository.loadRecipeEditorData(coffeeId: Int, recipeId: Int?): RecipeEditorData? {
     val coffee = getCoffee(coffeeId) ?: return null
-    val recipe = if (recipeId == NEW_RECIPE_ID) null
+    val recipe = if (recipeId == null) null
     else getRecipes(coffeeId).firstOrNull { it.id == recipeId } ?: return null
     return RecipeEditorData(coffee, recipe)
 }
@@ -59,58 +64,52 @@ fun App() {
     AppTheme {
         val navigator = rememberNavController()
         val repository = KoinPlatform.getKoin().get<CoffeeRepository>()
-        NavHost(navigator, startDestination = HOME) {
-            composable(HOME) { entry ->
+        NavHost(navigator, startDestination = Home) {
+            composable<Home> { entry ->
                 HomeScreen.Content(
-                    navigateToDetails = { navigator.ifCurrent(entry) { navigate("coffee/${it.id}") } },
-                    navigateToAddNewCoffee = { navigator.ifCurrent(entry) { navigate(NEW_COFFEE) } },
-                    navigateToSettings = { navigator.ifCurrent(entry) { navigate(SETTINGS) } },
+                    navigateToDetails = { navigator.ifCurrent(entry) { navigate(CoffeeDetails(it.id)) } },
+                    navigateToAddNewCoffee = { navigator.ifCurrent(entry) { navigate(CoffeeEditor()) } },
+                    navigateToSettings = { navigator.ifCurrent(entry) { navigate(Settings) } },
                 )
             }
-            composable(SETTINGS) { entry ->
+            composable<Settings> { entry ->
                 SettingsScreen(navigateBack = { navigator.ifCurrent(entry) { popBackStack() } }).Content()
             }
-            composable(NEW_COFFEE) { entry ->
-                CoffeeEditorScreen(navigateBack = { navigator.ifCurrent(entry) { popBackStack() } }).Content()
-            }
-            composable(DETAILS, arguments = listOf(navArgument("coffeeId") { type = NavType.IntType })) { entry ->
-                val coffeeId = requireNotNull(entry.arguments).read { getInt("coffeeId") }
-                RequiredData(entry, navigator, load = { repository.getCoffee(coffeeId) }) {
+            composable<CoffeeDetails> { entry ->
+                val route = entry.toRoute<CoffeeDetails>()
+                RequiredData(entry, navigator, load = { repository.getCoffee(route.coffeeId) }) {
                     CoffeeDetailsScreen(
                         coffee = it,
                         navigateBack = { navigator.ifCurrent(entry) { popBackStack() } },
-                        editCoffee = { item -> navigator.ifCurrent(entry) { navigate("coffee/${item.id}/edit") } },
+                        editCoffee = { item -> navigator.ifCurrent(entry) { navigate(CoffeeEditor(item.id)) } },
                         editRecipe = { item, recipe ->
-                            navigator.ifCurrent(entry) { navigate(recipeRoute(item.id, recipe?.id ?: NEW_RECIPE_ID)) }
+                            navigator.ifCurrent(entry) { navigate(RecipeEditor(item.id, recipe?.id)) }
                         },
                     ).Content()
                 }
             }
-            composable(EDIT_COFFEE, arguments = listOf(navArgument("coffeeId") { type = NavType.IntType })) { entry ->
-                val coffeeId = requireNotNull(entry.arguments).read { getInt("coffeeId") }
-                RequiredData(entry, navigator, load = { repository.getCoffee(coffeeId) }) {
-                    CoffeeEditorScreen(it, navigateBack = { navigator.ifCurrent(entry) { popBackStack() } }).Content()
+            composable<CoffeeEditor> { entry ->
+                val navigateBack: () -> Unit = { navigator.ifCurrent(entry) { popBackStack() } }
+                val coffeeId = entry.toRoute<CoffeeEditor>().coffeeId
+                if (coffeeId == null) {
+                    CoffeeEditorScreen(navigateBack = navigateBack).Content()
+                } else {
+                    RequiredData(entry, navigator, load = { repository.getCoffee(coffeeId) }) {
+                        CoffeeEditorScreen(it, navigateBack = navigateBack).Content()
+                    }
                 }
             }
-            composable(
-                EDIT_RECIPE,
-                arguments = listOf(
-                    navArgument("coffeeId") { type = NavType.IntType },
-                    navArgument("recipeId") { type = NavType.IntType },
-                ),
-            ) { entry ->
-                val arguments = requireNotNull(entry.arguments)
-                val coffeeId = arguments.read { getInt("coffeeId") }
-                val recipeId = arguments.read { getInt("recipeId") }
-                RequiredData(entry, navigator, load = { repository.loadRecipeEditorData(coffeeId, recipeId) }) {
+            composable<RecipeEditor> { entry ->
+                val route = entry.toRoute<RecipeEditor>()
+                RequiredData(entry, navigator, load = { repository.loadRecipeEditorData(route.coffeeId, route.recipeId) }) {
                     RecipeEditorScreen(
                         coffee = it.coffee,
                         recipe = it.recipe,
                         navigateBack = { navigator.ifCurrent(entry) { popBackStack() } },
                         replaceRecipe = { recipe ->
                             navigator.ifCurrent(entry) {
-                                navigate(recipeRoute(coffeeId, recipe.id)) {
-                                    popUpTo(entry.destination.id) { inclusive = true }
+                                navigate(RecipeEditor(route.coffeeId, recipe.id)) {
+                                    popUpTo<RecipeEditor> { inclusive = true }
                                 }
                             }
                         },
