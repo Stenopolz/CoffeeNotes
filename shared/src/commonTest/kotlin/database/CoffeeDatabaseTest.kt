@@ -105,9 +105,10 @@ class CoffeeDatabaseTest {
             addCoffee(coffee("A", origin = "Kenya", roaster = "Drpo"))
             addCoffee(coffee("B", origin = "Brazil", roaster = "Koppi"))
             updateCoffee(getCoffeeList().first().copy(roaster = "Drop"))
-            assertEquals(listOf("Drop", "Koppi"), getRoasterNames())
+            assertEquals(listOf("Drop"), suggestRoasters("dr"))
+            assertEquals(listOf("Koppi"), suggestRoasters("ko"))
             removeCoffee(getCoffeeList().last())
-            assertEquals(listOf("Drop"), getRoasterNames())
+            assertEquals(emptyList(), suggestRoasters("ko"))
             assertNull(getCoffee(2))
         }
         assertEquals(listOf("Kenya"), storedNames("countries"))
@@ -115,10 +116,42 @@ class CoffeeDatabaseTest {
     }
 
     @Test
-    fun roasterNamesAreSortedByUsage() = runTest {
+    fun suggestionsMatchTheStartOfWordsIgnoringCaseAndAccents() = runTest {
         withRepository {
-            listOf("Koppi", "Drop", "April", "Drop", "").forEach { addCoffee(coffee("A", roaster = it)) }
-            assertEquals(listOf("Drop", "April", "Koppi"), getRoasterNames())
+            listOf("Кава", "Café Lomi", "Koppi").forEach { addCoffee(coffee("A", roaster = it)) }
+            assertEquals(listOf("Кава"), suggestRoasters("кав"))
+            assertEquals(listOf("Café Lomi"), suggestRoasters(" cafe"))
+            assertEquals(listOf("Café Lomi"), suggestRoasters("lom ca"))
+            listOf("", "  ", "&", "ppi", "xyz").forEach { assertEquals(emptyList(), suggestRoasters(it), it) }
+        }
+    }
+
+    @Test
+    fun suggestionsStartingWithTheTextComeFirstThenTheMostUsed() = runTest {
+        withRepository {
+            listOf("Drop Coffee", "Drop Coffee", "Drop Coffee", "Coffee Lab", "Coffee Collective", "Coffee Collective", "")
+                .forEach { addCoffee(coffee("A", roaster = it)) }
+            assertEquals(listOf("Coffee Collective", "Coffee Lab", "Drop Coffee"), suggestRoasters("coffee"))
+        }
+    }
+
+    @Test
+    fun suggestionsAreLimitedAfterSorting() = runTest {
+        withRepository {
+            (1..6).forEach { addCoffee(coffee("A", roaster = "$it Bar")) }
+            addCoffee(coffee("A", roaster = "Bar"))
+            assertEquals(listOf("Bar", "1 Bar", "2 Bar", "3 Bar", "4 Bar"), suggestRoasters("ba"))
+        }
+    }
+
+    @Test
+    fun onlySuggestionIsHiddenOnceTypedExactly() = runTest {
+        withRepository {
+            addCoffee(coffee("A", roaster = "Drop"))
+            assertEquals(emptyList(), suggestRoasters("Drop"))
+            assertEquals(listOf("Drop"), suggestRoasters("drop"))
+            addCoffee(coffee("B", roaster = "Drop Coffee"))
+            assertEquals(listOf("Drop", "Drop Coffee"), suggestRoasters("Drop"))
         }
     }
 

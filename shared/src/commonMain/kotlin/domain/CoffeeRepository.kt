@@ -16,6 +16,7 @@ import database.RecipeEntity
 import database.RoasterDao
 import database.getOrInsertId
 import database.searchWords
+import database.suggest
 
 interface CoffeeRepository {
     suspend fun getCoffeeList(): List<Coffee>
@@ -24,8 +25,8 @@ interface CoffeeRepository {
     /** Coffees where each word of [query] starts a word of the title, country or roaster. */
     suspend fun searchCoffee(query: String): List<Coffee>
 
-    /** Distinct roaster names, most used first. */
-    suspend fun getRoasterNames(): List<String>
+    /** Saved roaster names that complete [text], best match first. */
+    suspend fun suggestRoasters(text: String): List<String>
     suspend fun addCoffee(coffee: Coffee)
     suspend fun updateCoffee(coffee: Coffee)
     suspend fun removeCoffee(coffee: Coffee)
@@ -60,8 +61,8 @@ class CoffeeRepositoryImpl(
             .map { it.toAppData() }
     }
 
-    override suspend fun getRoasterNames(): List<String> {
-        return roasterDao.getNamesByUsage()
+    override suspend fun suggestRoasters(text: String): List<String> {
+        return roasterDao.suggest(text)
     }
 
     override suspend fun getCoffee(coffeeId: Int): Coffee? =

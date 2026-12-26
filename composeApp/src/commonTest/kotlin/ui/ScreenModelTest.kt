@@ -102,22 +102,35 @@ class ScreenModelTest {
     }
 
     @Test
-    fun coffeeEditorLoadsRoasterNames() = runTest {
-        val repository = TestRepository(listOf(coffee), emptyList(), roasterNames = { listOf("Drop", "Koppi") })
-        val new = CoffeeEditorScreenModel(coffeeId = null, repository = repository)
-        val existing = CoffeeEditorScreenModel(coffeeId = 1, repository = repository)
+    fun coffeeEditorSuggestsRoastersForTheLatestText() = runTest {
+        val repository = TestRepository(listOf(coffee), emptyList(), suggestRoasters = { listOf("$it 1", "$it 2") })
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository)
         advanceUntilIdle()
-        assertEquals(listOf("Drop", "Koppi"), new.roasterNames.value)
-        assertEquals(listOf("Drop", "Koppi"), existing.roasterNames.value)
+        assertEquals(emptyList(), model.roasterSuggestions.value)
+        model.onRoasterChange("D")
+        model.onRoasterChange("Dr")
+        advanceUntilIdle()
+        assertEquals(listOf("Dr 1", "Dr 2"), model.roasterSuggestions.value)
+        model.onRoasterChange("")
+        advanceUntilIdle()
+        assertEquals(emptyList(), model.roasterSuggestions.value)
     }
 
     @Test
-    fun coffeeEditorWorksWhenRoasterNamesFailToLoad() = runTest {
-        val repository = TestRepository(listOf(coffee), emptyList(), roasterNames = { error("Broken database") })
+    fun coffeeEditorWorksWhenSuggestionsFailToLoad() = runTest {
+        val repository = TestRepository(
+            listOf(coffee),
+            emptyList(),
+            suggestRoasters = { if (it == "D") error("Broken database") else listOf("Drop") },
+        )
         val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository)
+        model.onRoasterChange("D")
         advanceUntilIdle()
         assertEquals(EditorState.Ready(coffee), model.state.value)
-        assertEquals(emptyList(), model.roasterNames.value)
+        assertEquals(emptyList(), model.roasterSuggestions.value)
+        model.onRoasterChange("Dr")
+        advanceUntilIdle()
+        assertEquals(listOf("Drop"), model.roasterSuggestions.value)
     }
 
     @Test
@@ -154,13 +167,13 @@ class ScreenModelTest {
 private class TestRepository(
     private val coffees: List<Coffee>,
     private val recipes: List<Recipe>,
-    private val roasterNames: () -> List<String> = { emptyList() },
+    private val suggestRoasters: (String) -> List<String> = { emptyList() },
 ) : CoffeeRepository {
     val addedCoffees = mutableListOf<Coffee>()
     val addedRecipes = mutableListOf<Recipe>()
 
     override suspend fun getCoffee(coffeeId: Int): Coffee? = coffees.firstOrNull { it.id == coffeeId }
-    override suspend fun getRoasterNames(): List<String> = roasterNames()
+    override suspend fun suggestRoasters(text: String): List<String> = suggestRoasters.invoke(text)
     override suspend fun getRecipes(coffeeId: Int): List<Recipe> = recipes.filter { it.coffeeId == coffeeId }
 
     override suspend fun addCoffee(coffee: Coffee) {
