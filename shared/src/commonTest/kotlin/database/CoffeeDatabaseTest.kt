@@ -130,9 +130,79 @@ class CoffeeDatabaseTest {
             addCoffee(coffee("Plain"))
             assertEquals(listOf("Morning"), searchCoffee("morn").map { it.title })
             assertEquals(listOf("Evening"), searchCoffee("braz").map { it.title })
-            assertEquals(listOf("Evening"), searchCoffee("opp").map { it.title })
-            assertEquals(listOf("Morning", "Evening"), searchCoffee("ning").map { it.title })
+            assertEquals(listOf("Evening"), searchCoffee("kop").map { it.title })
             assertEquals(emptyList(), searchCoffee("tea"))
+        }
+    }
+
+    @Test
+    fun searchFindsAllWordsInAnyFieldAndOrder() = runTest {
+        withRepository {
+            addCoffee(coffee("Red Honey", origin = "Costa Rica", roaster = "Drop Coffee"))
+            addCoffee(coffee("Red Cherry", origin = "Kenya", roaster = "Drop Coffee"))
+            assertEquals(listOf("Red Honey", "Red Cherry"), searchCoffee("drop red").map { it.title })
+            assertEquals(listOf("Red Honey"), searchCoffee(" ric  dro hon ").map { it.title })
+            assertEquals(emptyList(), searchCoffee("honey kenya"))
+        }
+    }
+
+    @Test
+    fun searchIgnoresCaseAndAccents() = runTest {
+        withRepository {
+            addCoffee(coffee("Café Tím", roaster = "Кава"))
+            assertEquals(1, searchCoffee("cafe").size)
+            assertEquals(1, searchCoffee("CAFÉ").size)
+            assertEquals(1, searchCoffee("cafe\u0301").size)
+            assertEquals(1, searchCoffee("кАВ").size)
+        }
+    }
+
+    @Test
+    fun searchTreatsOperatorsAndPunctuationAsText() = runTest {
+        withRepository {
+            addCoffee(coffee("Jean-Paul's No. 5", roaster = "Beans & Co."))
+            addCoffee(coffee("Paul Jean"))
+            assertEquals(listOf(1), searchCoffee("jean-pau").map { it.id })
+            assertEquals(listOf(1), searchCoffee("beans & co.").map { it.id })
+            assertEquals(listOf(1), searchCoffee("(no.").map { it.id })
+            assertEquals(listOf(1, 2), searchCoffee("\"paul\"").map { it.id })
+            listOf("NOT paul", "paul OR xyz", "title:paul", "NEAR/2").forEach { query ->
+                assertEquals(emptyList(), searchCoffee(query), query)
+            }
+            listOf("\"", "*", "-", "&", "^", "()", "'").forEach { query ->
+                assertEquals(emptyList(), searchCoffee(query), query)
+            }
+        }
+    }
+
+    @Test
+    fun searchFollowsChanges() = runTest {
+        withRepository {
+            addCoffee(coffee("A", origin = "Kenya", roaster = "drop"))
+            addCoffee(coffee("B", origin = "Kenya", roaster = "drop"))
+            updateCoffee(getCoffeeList().first().copy(title = "Aroma", origin = "Peru", roaster = "Dröp"))
+            assertEquals(listOf(1), searchCoffee("aroma peru").map { it.id })
+            assertEquals(listOf(2), searchCoffee("kenya").map { it.id })
+            removeCoffee(getCoffeeList().last())
+            assertEquals(emptyList(), searchCoffee("kenya"))
+            addCoffee(coffee("C", origin = "Kenya"))
+            assertEquals(listOf("C"), searchCoffee("kenya").map { it.title })
+        }
+    }
+
+    @Test
+    fun existingCoffeesAreSearchableAfterMigration() = runTest {
+        createVersion1 {
+            insertCoffee(id = 3, title = "Morning", origin = "Kenya", roaster = "Кава")
+            insertCoffee(id = 7, title = "Evening", origin = "Kenya", roaster = "Drop")
+        }
+        withRepository {
+            assertEquals(listOf(3), searchCoffee("morn кава").map { it.id })
+            assertEquals(listOf(3, 7), searchCoffee("kenya").map { it.id })
+            // The indexes follow changes in a migrated database too
+            updateCoffee(getCoffeeList().last().copy(origin = "Peru"))
+            assertEquals(listOf(7), searchCoffee("peru drop").map { it.id })
+            assertEquals(listOf(3), searchCoffee("kenya").map { it.id })
         }
     }
 

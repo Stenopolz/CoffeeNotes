@@ -9,9 +9,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
 @Database(
-    entities = [CoffeeEntity::class, RecipeEntity::class, RoasterEntity::class, CountryEntity::class],
+    entities = [
+        CoffeeEntity::class,
+        RecipeEntity::class,
+        RoasterEntity::class,
+        CountryEntity::class,
+        CoffeeFtsEntity::class,
+        RoasterFtsEntity::class,
+        CountryFtsEntity::class,
+    ],
     views = [CoffeeDetailsView::class],
-    version = 2,
+    version = 3,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class CoffeeDatabase : RoomDatabase() {
@@ -25,7 +33,7 @@ abstract class CoffeeDatabase : RoomDatabase() {
             builder: Builder<CoffeeDatabase>
         ): CoffeeDatabase {
             return builder
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .setDriver(BundledSQLiteDriver())
                 .setQueryCoroutineContext(Dispatchers.IO)
                 .build()
@@ -36,6 +44,9 @@ abstract class CoffeeDatabase : RoomDatabase() {
         const val RECIPE_TABLE_NAME = "recipes"
         const val ROASTER_TABLE_NAME = "roasters"
         const val COUNTRY_TABLE_NAME = "countries"
+        const val COFFEE_FTS_TABLE_NAME = "coffee_fts"
+        const val ROASTER_FTS_TABLE_NAME = "roasters_fts"
+        const val COUNTRY_FTS_TABLE_NAME = "countries_fts"
         const val COFFEE_DETAILS_VIEW_NAME = "coffee_details"
     }
 }

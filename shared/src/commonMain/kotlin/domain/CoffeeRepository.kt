@@ -15,10 +15,13 @@ import database.RecipeDao
 import database.RecipeEntity
 import database.RoasterDao
 import database.getOrInsertId
+import database.searchWords
 
 interface CoffeeRepository {
     suspend fun getCoffeeList(): List<Coffee>
     suspend fun getCoffee(coffeeId: Int): Coffee?
+
+    /** Coffees where each word of [query] starts a word of the title, country or roaster. */
     suspend fun searchCoffee(query: String): List<Coffee>
 
     /** Distinct roaster names, most used first. */
@@ -50,7 +53,11 @@ class CoffeeRepositoryImpl(
     }
 
     override suspend fun searchCoffee(query: String): List<Coffee> {
-        return coffeeDao.searchCoffeeDetails(query).map { it.toAppData() }
+        val matchesByWord = searchWords(query).map { coffeeDao.searchCoffeeDetails(it) }
+        if (matchesByWord.isEmpty()) return emptyList()
+        return matchesByWord
+            .reduce { found, matches -> found.filter(matches.toSet()::contains) }
+            .map { it.toAppData() }
     }
 
     override suspend fun getRoasterNames(): List<String> {
