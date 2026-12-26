@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import data.Coffee
 import domain.CoffeeRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,11 +24,12 @@ class CoffeeEditorScreenModel(
     )
     val state = editorState.asStateFlow()
 
-    private val loadedRoasterNames = MutableStateFlow<List<String>>(emptyList())
-    val roasterNames = loadedRoasterNames.asStateFlow()
+    private val countries = NameSuggestions(viewModelScope, repository::suggestCountries)
+    val countrySuggestions = countries.names
+    private val roasters = NameSuggestions(viewModelScope, repository::suggestRoasters)
+    val roasterSuggestions = roasters.names
 
     init {
-        loadRoasterNames()
         if (coffeeId != null) load(coffeeId)
     }
 
@@ -45,18 +45,9 @@ class CoffeeEditorScreenModel(
         }
     }
 
-    private fun loadRoasterNames() {
-        viewModelScope.launch {
-            try {
-                loadedRoasterNames.value = repository.getRoasterNames()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Suggestions are optional, the form works without them
-                Logger.w("Cannot load roaster names", e)
-            }
-        }
-    }
+    fun onCountryChange(text: String) = countries.onTextChange(text)
+
+    fun onRoasterChange(text: String) = roasters.onTextChange(text)
 
     fun saveCoffee(
         title: String,

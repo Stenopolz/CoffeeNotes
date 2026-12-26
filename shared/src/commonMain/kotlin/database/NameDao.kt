@@ -6,9 +6,14 @@ data class NameRow(
     val name: String,
 )
 
+internal const val MAX_NAME_SUGGESTIONS = 5
+
 /** What the tables of unique names have in common. */
 interface NameDao {
     suspend fun getAll(): List<NameRow>
+
+    /** Names with all the [words], which are [searchWords] joined with spaces, most used first. */
+    suspend fun search(words: String): List<String>
     suspend fun insert(name: String): Long
     suspend fun rename(id: Int, name: String)
 
@@ -34,4 +39,22 @@ internal suspend fun NameDao.getOrInsertId(name: String, currentId: Int? = null)
     val existing = getAll().findByName(trimmedName) ?: return insert(trimmedName).toInt()
     if (existing.id == currentId && existing.name != trimmedName) rename(existing.id, trimmedName)
     return existing.id
+}
+
+/**
+ * Returns the stored names to offer when the user has typed [text]: those where each typed word
+ * starts a word of the name. Names starting with the whole text come first, then the most used.
+ */
+internal suspend fun NameDao.suggest(text: String, limit: Int = MAX_NAME_SUGGESTIONS): List<String> {
+    val words = searchWords(text)
+    if (words.isEmpty()) return emptyList()
+
+    val typed = text.trim()
+    val names = search(words.joinToString(" "))
+    // Nothing left to complete
+    if (names.singleOrNull() == typed) return emptyList()
+
+    return names
+        .sortedByDescending { it.startsWith(typed, ignoreCase = true) }
+        .take(limit)
 }
