@@ -10,6 +10,9 @@ android {
             minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
         }
     }
+    // Without this NDK the release build silently skips native debug symbols.
+    // Keep android-publish-internal.yml on the same version.
+    ndkVersion = libs.versions.android.ndk.get()
 
     defaultConfig {
         applicationId = "com.stenopolz.coffeenotes"
@@ -42,7 +45,13 @@ android {
     }
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // The libraries ship their own keep rules, so the app needs none.
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             signingConfig = signingConfigs.findByName("release")
         }
     }

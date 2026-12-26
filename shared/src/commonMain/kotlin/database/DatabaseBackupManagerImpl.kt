@@ -61,7 +61,7 @@ class DatabaseBackupManagerImpl(
                         second()
                     }
                 )
-            val exportFileName = "coffee_notes_backup_$timestamp.db"
+            val exportFileName = "coffee_notes_backup_$timestamp"
 
             // Show save dialog and save the database file
             saveDatabase(dbFile, exportFileName)
