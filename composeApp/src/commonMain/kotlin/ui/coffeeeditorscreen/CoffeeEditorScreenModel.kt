@@ -24,6 +24,8 @@ class CoffeeEditorScreenModel(
     )
     val state = editorState.asStateFlow()
 
+    private val countries = NameSuggestions(viewModelScope, repository::suggestCountries)
+    val countrySuggestions = countries.names
     private val roasters = NameSuggestions(viewModelScope, repository::suggestRoasters)
     val roasterSuggestions = roasters.names
 
@@ -42,6 +44,8 @@ class CoffeeEditorScreenModel(
             }
         }
     }
+
+    fun onCountryChange(text: String) = countries.onTextChange(text)
 
     fun onRoasterChange(text: String) = roasters.onTextChange(text)
 

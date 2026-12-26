@@ -84,10 +84,13 @@ private fun Editor(
     val isEditMode = coffee != null
 
     var title by rememberSaveable { mutableStateOf(coffee?.title ?: "") }
-    var origin by rememberSaveable { mutableStateOf(coffee?.origin ?: "") }
+    var origin by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(coffee?.origin ?: ""))
+    }
     var roaster by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(coffee?.roaster ?: ""))
     }
+    val countrySuggestions by screenModel.countrySuggestions.collectAsState()
     val roasterSuggestions by screenModel.roasterSuggestions.collectAsState()
     var rating by rememberSaveable { mutableStateOf(coffee?.rating?.toString() ?: "0") }
     val digitsPattern = remember { Regex("^\\d*\$") }
@@ -114,7 +117,7 @@ private fun Editor(
                     IconButton(
                         modifier = Modifier,
                         onClick = {
-                            screenModel.saveCoffee(title, origin, roaster.text, rating)
+                            screenModel.saveCoffee(title, origin.text, roaster.text, rating)
                         }
                     ) {
                         Icon(Icons.Filled.Save, contentDescription = stringResource(Res.string.save))
@@ -142,11 +145,14 @@ private fun Editor(
                 onValueChange = { title = it },
                 label = { Text(stringResource(Res.string.coffee_name)) }
             )
-            TextField(
-                modifier = Modifier.fillMaxWidth(),
+            SuggestionField(
                 value = origin,
-                onValueChange = { origin = it },
-                label = { Text(stringResource(Res.string.country_of_origin)) }
+                onValueChange = {
+                    origin = it
+                    screenModel.onCountryChange(it.text)
+                },
+                label = stringResource(Res.string.country_of_origin),
+                suggestions = countrySuggestions,
             )
             SuggestionField(
                 value = roaster,

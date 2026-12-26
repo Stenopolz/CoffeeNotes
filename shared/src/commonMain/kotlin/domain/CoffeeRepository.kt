@@ -27,6 +27,9 @@ interface CoffeeRepository {
 
     /** Saved roaster names that complete [text], best match first. */
     suspend fun suggestRoasters(text: String): List<String>
+
+    /** Saved country names that complete [text], best match first. */
+    suspend fun suggestCountries(text: String): List<String>
     suspend fun addCoffee(coffee: Coffee)
     suspend fun updateCoffee(coffee: Coffee)
     suspend fun removeCoffee(coffee: Coffee)
@@ -63,6 +66,10 @@ class CoffeeRepositoryImpl(
 
     override suspend fun suggestRoasters(text: String): List<String> {
         return roasterDao.suggest(text)
+    }
+
+    override suspend fun suggestCountries(text: String): List<String> {
+        return countryDao.suggest(text)
     }
 
     override suspend fun getCoffee(coffeeId: Int): Coffee? =

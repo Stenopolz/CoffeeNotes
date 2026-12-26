@@ -117,6 +117,24 @@ class ScreenModelTest {
     }
 
     @Test
+    fun coffeeEditorSuggestsCountriesAndRoastersSeparately() = runTest {
+        val repository = TestRepository(
+            listOf(coffee),
+            emptyList(),
+            suggestRoasters = { listOf("Koppi") },
+            suggestCountries = { listOf("Kenya") },
+        )
+        val model = CoffeeEditorScreenModel(coffeeId = null, repository = repository)
+        model.onCountryChange("K")
+        advanceUntilIdle()
+        assertEquals(listOf("Kenya"), model.countrySuggestions.value)
+        assertEquals(emptyList(), model.roasterSuggestions.value)
+        model.onRoasterChange("K")
+        advanceUntilIdle()
+        assertEquals(listOf("Koppi"), model.roasterSuggestions.value)
+    }
+
+    @Test
     fun coffeeEditorWorksWhenSuggestionsFailToLoad() = runTest {
         val repository = TestRepository(
             listOf(coffee),
@@ -168,12 +186,14 @@ private class TestRepository(
     private val coffees: List<Coffee>,
     private val recipes: List<Recipe>,
     private val suggestRoasters: (String) -> List<String> = { emptyList() },
+    private val suggestCountries: (String) -> List<String> = { emptyList() },
 ) : CoffeeRepository {
     val addedCoffees = mutableListOf<Coffee>()
     val addedRecipes = mutableListOf<Recipe>()
 
     override suspend fun getCoffee(coffeeId: Int): Coffee? = coffees.firstOrNull { it.id == coffeeId }
     override suspend fun suggestRoasters(text: String): List<String> = suggestRoasters.invoke(text)
+    override suspend fun suggestCountries(text: String): List<String> = suggestCountries.invoke(text)
     override suspend fun getRecipes(coffeeId: Int): List<Recipe> = recipes.filter { it.coffeeId == coffeeId }
 
     override suspend fun addCoffee(coffee: Coffee) {

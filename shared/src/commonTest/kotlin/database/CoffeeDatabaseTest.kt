@@ -136,6 +136,17 @@ class CoffeeDatabaseTest {
     }
 
     @Test
+    fun countriesAreSuggestedFromSavedCoffees() = runTest {
+        withRepository {
+            listOf("Costa Rica", "Colombia", "Colombia", "Kenya").forEach { addCoffee(coffee("A", origin = it, roaster = "Corvus")) }
+            assertEquals(listOf("Colombia", "Costa Rica"), suggestCountries("co"))
+            assertEquals(listOf("Costa Rica"), suggestCountries("ri"))
+            removeCoffee(getCoffeeList().first())
+            assertEquals(emptyList(), suggestCountries("ri"))
+        }
+    }
+
+    @Test
     fun suggestionsAreLimitedAfterSorting() = runTest {
         withRepository {
             (1..6).forEach { addCoffee(coffee("A", roaster = "$it Bar")) }
