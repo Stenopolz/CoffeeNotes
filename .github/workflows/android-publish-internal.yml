@@ -67,7 +67,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-37.1 build-tools;36.0.0'
+          packages: 'platform-tools platforms;android-37.1 build-tools;36.0.0 ndk;28.2.13676358'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -91,6 +91,20 @@ jobs:
           ./gradlew :androidApp:bundleRelease --no-daemon \
             "-PreleaseVersionCode=$VERSION_CODE" \
             "-PreleaseVersionName=$VERSION_NAME"
+
+      # Google Play reads the R8 mapping and the native symbols from the bundle itself.
+      # Gradle only logs a message when the NDK is missing, so check before publishing.
+      - name: Check debug symbols in the bundle
+        run: |
+          contents="$(unzip -l androidApp/build/outputs/bundle/release/*.aab)"
+          if ! grep -q 'com.android.tools.build.obfuscation/proguard.map' <<< "$contents"; then
+            echo "::error::The bundle has no R8 mapping file."
+            exit 1
+          fi
+          if ! grep -q 'com.android.tools.build.debugsymbols/.*\.so\.' <<< "$contents"; then
+            echo "::error::The bundle has no native debug symbols. Check that the installed NDK matches ndkVersion."
+            exit 1
+          fi
 
       - name: Upload release bundle artifact
         uses: actions/upload-artifact@v4
