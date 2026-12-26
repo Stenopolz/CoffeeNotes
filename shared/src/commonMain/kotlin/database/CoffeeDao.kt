@@ -1,7 +1,6 @@
 package database
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.RawQuery
@@ -16,17 +15,17 @@ interface CoffeeDao {
     @Query("SELECT * FROM coffee WHERE id = :id")
     suspend fun getCoffeeById(id: Int): CoffeeEntity?
 
-    @Query("SELECT * FROM coffee")
-    suspend fun getAllCoffee(): List<CoffeeEntity>
+    @Query("SELECT * FROM coffee_details WHERE id = :id")
+    suspend fun getCoffeeDetailsById(id: Int): CoffeeDetailsView?
 
-    @Query("SELECT * FROM coffee WHERE title LIKE '%' || :query || '%' OR origin LIKE '%' || :query || '%' OR roaster LIKE '%' || :query || '%'")
-    suspend fun searchCoffee(query: String): List<CoffeeEntity>
+    @Query("SELECT * FROM coffee_details ORDER BY id")
+    suspend fun getAllCoffeeDetails(): List<CoffeeDetailsView>
 
-    @Query("SELECT roaster FROM coffee GROUP BY roaster ORDER BY COUNT(*) DESC, roaster")
-    suspend fun getRoasterNames(): List<String>
+    @Query("SELECT * FROM coffee_details WHERE title LIKE '%' || :query || '%' OR country LIKE '%' || :query || '%' OR roaster LIKE '%' || :query || '%' ORDER BY id")
+    suspend fun searchCoffeeDetails(query: String): List<CoffeeDetailsView>
 
-    @Delete
-    suspend fun deleteCoffee(coffee: CoffeeEntity)
+    @Query("DELETE FROM coffee WHERE id = :id")
+    suspend fun deleteCoffeeById(id: Int)
 
     @Update
     suspend fun updateCoffee(coffee: CoffeeEntity)

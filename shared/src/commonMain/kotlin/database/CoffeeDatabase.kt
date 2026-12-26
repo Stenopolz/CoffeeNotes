@@ -8,17 +8,24 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
-@Database(entities = [CoffeeEntity::class, RecipeEntity::class], version = 1)
+@Database(
+    entities = [CoffeeEntity::class, RecipeEntity::class, RoasterEntity::class, CountryEntity::class],
+    views = [CoffeeDetailsView::class],
+    version = 2,
+)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class CoffeeDatabase : RoomDatabase() {
     abstract fun getCoffeeDao(): CoffeeDao
     abstract fun getRecipeDao(): RecipeDao
+    abstract fun getRoasterDao(): RoasterDao
+    abstract fun getCountryDao(): CountryDao
 
     companion object {
         fun getCoffeeDatabase(
             builder: Builder<CoffeeDatabase>
         ): CoffeeDatabase {
             return builder
+                .addMigrations(MIGRATION_1_2)
                 .setDriver(BundledSQLiteDriver())
                 .setQueryCoroutineContext(Dispatchers.IO)
                 .build()
@@ -27,6 +34,9 @@ abstract class CoffeeDatabase : RoomDatabase() {
         const val DATABASE_NAME = "coffee_room.db"
         const val COFFEE_TABLE_NAME = "coffee"
         const val RECIPE_TABLE_NAME = "recipes"
+        const val ROASTER_TABLE_NAME = "roasters"
+        const val COUNTRY_TABLE_NAME = "countries"
+        const val COFFEE_DETAILS_VIEW_NAME = "coffee_details"
     }
 }
 

@@ -1,0 +1,175 @@
+package database
+
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
+import data.Coffee
+import data.Recipe
+import domain.CoffeeRepository
+import domain.CoffeeRepositoryImpl
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class CoffeeDatabaseTest {
+    private val path = Path(SystemTemporaryDirectory, "coffee_test_${Random.nextLong()}.db").toString()
+
+    @AfterTest
+    fun tearDown() {
+        listOf("", "-wal", "-shm", ".lck").forEach { SystemFileSystem.delete(Path(path + it), mustExist = false) }
+    }
+
+    @Test
+    fun migrationKeepsCoffeesAndRecipes() = runTest {
+        createVersion1 {
+            insertCoffee(id = 3, title = "First", origin = "Kenya", roaster = "Drop")
+            insertCoffee(id = 7, title = "Second", origin = "", roaster = " ")
+            execSQL("INSERT INTO recipes VALUES (1, 3, 90, 120, 10, '200', '15', 'Good', 8)")
+        }
+        withRepository {
+            assertEquals(
+                listOf(
+                    Coffee(id = 3, title = "First", origin = "Kenya", roaster = "Drop", rating = 5),
+                    Coffee(id = 7, title = "Second", origin = "", roaster = "", rating = 5),
+                ),
+                getCoffeeList(),
+            )
+            assertEquals(
+                listOf(Recipe(1, 3, 90, 120, 10, "200", "15", "Good", 8)),
+                getRecipes(3),
+            )
+            // The ids of deleted coffees are still not reused
+            addCoffee(coffee("Third"))
+            assertEquals(listOf(3, 7, 8), getCoffeeList().map { it.id })
+        }
+    }
+
+    @Test
+    fun migrationStoresEachNameOnceWithTheMostUsedSpelling() = runTest {
+        createVersion1 {
+            insertCoffee(id = 1, title = "A", origin = "ethiopia", roaster = "КАВА")
+            insertCoffee(id = 2, title = "B", origin = "Ethiopia", roaster = "Кава")
+            insertCoffee(id = 3, title = "C", origin = "Ethiopia", roaster = "Кава")
+            insertCoffee(id = 4, title = "D", origin = " Ethiopia ", roaster = "Coffee's \"Lab\"")
+        }
+        withRepository {
+            assertEquals(List(4) { "Ethiopia" }, getCoffeeList().map { it.origin })
+            assertEquals(listOf("Кава", "Кава", "Кава", "Coffee's \"Lab\""), getCoffeeList().map { it.roaster })
+        }
+        assertEquals(listOf("Ethiopia"), storedNames("countries"))
+        assertEquals(listOf("Coffee's \"Lab\"", "Кава"), storedNames("roasters"))
+    }
+
+    @Test
+    fun sameNamesAreStoredOnce() = runTest {
+        withRepository {
+            addCoffee(coffee("A", origin = "Kenya", roaster = "Drop"))
+            addCoffee(coffee("B", origin = "kenya", roaster = " drop "))
+            addCoffee(coffee("C"))
+            assertEquals(listOf("Kenya", "Kenya", ""), getCoffeeList().map { it.origin })
+            assertEquals(listOf("Drop", "Drop", ""), getCoffeeList().map { it.roaster })
+        }
+        assertEquals(listOf("Kenya"), storedNames("countries"))
+        assertEquals(listOf("Drop"), storedNames("roasters"))
+    }
+
+    @Test
+    fun editingTheCaseOfANameCorrectsItEverywhere() = runTest {
+        withRepository {
+            addCoffee(coffee("A", roaster = "drop"))
+            addCoffee(coffee("B", roaster = "drop"))
+            updateCoffee(getCoffeeList().first().copy(roaster = "Drop"))
+            assertEquals(listOf("Drop", "Drop"), getCoffeeList().map { it.roaster })
+        }
+    }
+
+    @Test
+    fun changingARoasterAffectsOnlyTheEditedCoffee() = runTest {
+        withRepository {
+            addCoffee(coffee("A", roaster = "Drop"))
+            addCoffee(coffee("B", roaster = "Drop"))
+            updateCoffee(getCoffeeList().first().copy(roaster = "Koppi"))
+            assertEquals(listOf("Koppi", "Drop"), getCoffeeList().map { it.roaster })
+        }
+    }
+
+    @Test
+    fun unusedNamesAreDeleted() = runTest {
+        withRepository {
+            addCoffee(coffee("A", origin = "Kenya", roaster = "Drpo"))
+            addCoffee(coffee("B", origin = "Brazil", roaster = "Koppi"))
+            updateCoffee(getCoffeeList().first().copy(roaster = "Drop"))
+            assertEquals(listOf("Drop", "Koppi"), getRoasterNames())
+            removeCoffee(getCoffeeList().last())
+            assertEquals(listOf("Drop"), getRoasterNames())
+            assertNull(getCoffee(2))
+        }
+        assertEquals(listOf("Kenya"), storedNames("countries"))
+        assertEquals(listOf("Drop"), storedNames("roasters"))
+    }
+
+    @Test
+    fun roasterNamesAreSortedByUsage() = runTest {
+        withRepository {
+            listOf("Koppi", "Drop", "April", "Drop", "").forEach { addCoffee(coffee("A", roaster = it)) }
+            assertEquals(listOf("Drop", "April", "Koppi"), getRoasterNames())
+        }
+    }
+
+    @Test
+    fun searchLooksAtTitleCountryAndRoaster() = runTest {
+        withRepository {
+            addCoffee(coffee("Morning", origin = "Kenya", roaster = "Drop"))
+            addCoffee(coffee("Evening", origin = "Brazil", roaster = "Koppi"))
+            addCoffee(coffee("Plain"))
+            assertEquals(listOf("Morning"), searchCoffee("morn").map { it.title })
+            assertEquals(listOf("Evening"), searchCoffee("braz").map { it.title })
+            assertEquals(listOf("Evening"), searchCoffee("opp").map { it.title })
+            assertEquals(listOf("Morning", "Evening"), searchCoffee("ning").map { it.title })
+            assertEquals(emptyList(), searchCoffee("tea"))
+        }
+    }
+
+    private fun coffee(title: String, origin: String = "", roaster: String = "") =
+        Coffee(title = title, origin = origin, roaster = roaster, rating = 5)
+
+    private suspend fun withRepository(block: suspend CoffeeRepository.() -> Unit) {
+        val repository = CoffeeRepositoryImpl { CoffeeDatabase.getCoffeeDatabase(testDatabaseBuilder(path)) }
+        try {
+            repository.block()
+        } finally {
+            repository.close()
+        }
+    }
+
+    private fun storedNames(table: String): List<String> = BundledSQLiteDriver().open(path).use { connection ->
+        connection.prepare("SELECT name FROM $table ORDER BY name").use { statement ->
+            buildList { while (statement.step()) add(statement.getText(0)) }
+        }
+    }
+
+    /** Creates the tables of schemas/1.json. */
+    private fun createVersion1(fill: SQLiteConnection.() -> Unit) = BundledSQLiteDriver().open(path).use { connection ->
+        connection.execSQL("CREATE TABLE `coffee` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `origin` TEXT NOT NULL, `roaster` TEXT NOT NULL, `rating` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE `recipes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `coffeeId` INTEGER NOT NULL, `temperature` INTEGER NOT NULL, `totalTimeSeconds` INTEGER NOT NULL, `grindSize` INTEGER NOT NULL, `waterAmountGrams` TEXT NOT NULL, `weightGrams` TEXT NOT NULL, `notes` TEXT NOT NULL, `rating` INTEGER NOT NULL)")
+        connection.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+        connection.execSQL("INSERT INTO room_master_table VALUES (42, '65b717466b2e0ecae4c5c757a8b13fd4')")
+        connection.execSQL("PRAGMA user_version = 1")
+        connection.fill()
+    }
+
+    private fun SQLiteConnection.insertCoffee(id: Int, title: String, origin: String, roaster: String) =
+        prepare("INSERT INTO coffee VALUES (?, ?, ?, ?, 5)").use { statement ->
+            statement.bindInt(1, id)
+            statement.bindText(2, title)
+            statement.bindText(3, origin)
+            statement.bindText(4, roaster)
+            statement.step()
+        }
+}

@@ -1,21 +1,27 @@
 package domain
 
 import androidx.room.RoomRawQuery
+import androidx.room.immediateTransaction
+import androidx.room.useWriterConnection
 import co.touchlab.kermit.Logger
 import data.Coffee
 import data.Recipe
 import database.CoffeeDao
 import database.CoffeeDatabase
+import database.CoffeeDetailsView
 import database.CoffeeEntity
+import database.CountryDao
 import database.RecipeDao
 import database.RecipeEntity
+import database.RoasterDao
+import database.getOrInsertId
 
 interface CoffeeRepository {
     suspend fun getCoffeeList(): List<Coffee>
     suspend fun getCoffee(coffeeId: Int): Coffee?
     suspend fun searchCoffee(query: String): List<Coffee>
 
-    /** Distinct roaster names, most used first. Names differing only in case are returned once. */
+    /** Distinct roaster names, most used first. */
     suspend fun getRoasterNames(): List<String>
     suspend fun addCoffee(coffee: Coffee)
     suspend fun updateCoffee(coffee: Coffee)
@@ -36,36 +42,48 @@ class CoffeeRepositoryImpl(
     private var database = getDatabase()
     private var coffeeDao: CoffeeDao = database.getCoffeeDao()
     private var recipeDao: RecipeDao = database.getRecipeDao()
+    private var roasterDao: RoasterDao = database.getRoasterDao()
+    private var countryDao: CountryDao = database.getCountryDao()
 
     override suspend fun getCoffeeList(): List<Coffee> {
-        return coffeeDao.getAllCoffee().map { it.toAppData() }
+        return coffeeDao.getAllCoffeeDetails().map { it.toAppData() }
     }
 
     override suspend fun searchCoffee(query: String): List<Coffee> {
-        return coffeeDao.searchCoffee(query).map { it.toAppData() }
+        return coffeeDao.searchCoffeeDetails(query).map { it.toAppData() }
     }
 
     override suspend fun getRoasterNames(): List<String> {
-        return coffeeDao.getRoasterNames()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .distinctBy { it.lowercase() }
+        return roasterDao.getNamesByUsage()
     }
 
     override suspend fun getCoffee(coffeeId: Int): Coffee? =
-        coffeeDao.getCoffeeById(coffeeId)?.toAppData()
+        coffeeDao.getCoffeeDetailsById(coffeeId)?.toAppData()
 
-    override suspend fun addCoffee(coffee: Coffee) {
-        coffeeDao.insertCoffee(coffee.toEntity())
+    override suspend fun addCoffee(coffee: Coffee) = inTransaction {
+        coffeeDao.insertCoffee(
+            coffee.toEntity(
+                countryId = countryDao.getOrInsertId(coffee.origin),
+                roasterId = roasterDao.getOrInsertId(coffee.roaster),
+            )
+        )
     }
 
-    override suspend fun updateCoffee(coffee: Coffee) {
-        coffeeDao.updateCoffee(coffee.toEntity())
+    override suspend fun updateCoffee(coffee: Coffee) = inTransaction {
+        val current = coffeeDao.getCoffeeById(coffee.id)
+        coffeeDao.updateCoffee(
+            coffee.toEntity(
+                countryId = countryDao.getOrInsertId(coffee.origin, current?.countryId),
+                roasterId = roasterDao.getOrInsertId(coffee.roaster, current?.roasterId),
+            )
+        )
+        deleteUnusedNames()
     }
 
-    override suspend fun removeCoffee(coffee: Coffee) {
+    override suspend fun removeCoffee(coffee: Coffee) = inTransaction {
         recipeDao.deleteRecipesByCoffeeId(coffee.id)
-        coffeeDao.deleteCoffee(coffee.toEntity())
+        coffeeDao.deleteCoffeeById(coffee.id)
+        deleteUnusedNames()
     }
 
     override suspend fun getRecipes(coffeeId: Int): List<Recipe> {
@@ -99,24 +117,37 @@ class CoffeeRepositoryImpl(
         database = getDatabase()
         coffeeDao = database.getCoffeeDao()
         recipeDao = database.getRecipeDao()
+        roasterDao = database.getRoasterDao()
+        countryDao = database.getCountryDao()
     }
 
-    fun CoffeeEntity.toAppData(): Coffee {
+    private suspend fun inTransaction(block: suspend () -> Unit) {
+        database.useWriterConnection { connection ->
+            connection.immediateTransaction { block() }
+        }
+    }
+
+    private suspend fun deleteUnusedNames() {
+        roasterDao.deleteUnused()
+        countryDao.deleteUnused()
+    }
+
+    fun CoffeeDetailsView.toAppData(): Coffee {
         return Coffee(
             id = this.id,
             title = this.title,
-            origin = this.origin,
+            origin = this.country,
             roaster = this.roaster,
             rating = this.rating
         )
     }
 
-    fun Coffee.toEntity(): CoffeeEntity {
+    fun Coffee.toEntity(countryId: Int?, roasterId: Int?): CoffeeEntity {
         return CoffeeEntity(
             id = this.id,
             title = this.title,
-            origin = this.origin,
-            roaster = this.roaster,
+            countryId = countryId,
+            roasterId = roasterId,
             rating = this.rating
         )
     }
