@@ -16,7 +16,7 @@ room = "2.8.5"
 sqlite = "2.5.2"
 ksp = "2.3.16"
 koin-bom = "4.1.0"
-filekit = "0.11.0"
+filekit = "0.17.1"
 kotlinx-datetime = "0.7.1"
 kotlinx-serialization = "1.12.0"
 kotlinx-coroutines = "1.11.0"
@@ -53,6 +53,7 @@ koin-android = { module = "io.insert-koin:koin-android" }
 # FileKit
 filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "filekit" }
 filekit-dialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
+filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "filekit" }
 
 # KotlinX
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
