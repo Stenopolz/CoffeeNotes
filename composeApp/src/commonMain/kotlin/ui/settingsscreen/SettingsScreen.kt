@@ -24,13 +24,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -47,7 +47,7 @@ fun SettingsScreen(navigateBack: () -> Unit) {
     val screenModel = viewModel {
         KoinPlatform.getKoin().get<SettingsScreenModel>()
     }
-    val isLoading by screenModel.isLoading.collectAsState()
+    val isLoading by screenModel.isLoading.collectAsStateWithLifecycle()
 
     LaunchedEffect(screenModel, snackbarHostState) {
         screenModel.messageEvents.collect { snackbarHostState.showSnackbar(it) }

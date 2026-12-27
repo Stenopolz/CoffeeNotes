@@ -34,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +45,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import data.Coffee
 import coffeenotes.composeapp.generated.resources.Res
@@ -64,7 +64,7 @@ fun HomeScreen(
     navigateToSettings: () -> Unit,
 ) {
     val screenModel = viewModel { KoinPlatform.getKoin().get<HomeScreenModel>() }
-    val coffeeList by screenModel.getCoffee().collectAsState()
+    val coffeeList by screenModel.getCoffee().collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) { screenModel.onStart() }
 
