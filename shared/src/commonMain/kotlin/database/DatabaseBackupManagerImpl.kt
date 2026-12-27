@@ -69,7 +69,7 @@ class DatabaseBackupManagerImpl(
     }
 
     private suspend fun saveDatabase(sourceFile: PlatformFile, fileName: String) {
-        val saveFile = FileKit.openFileSaver(suggestedName = fileName, extension = "db")
+        val saveFile = FileKit.openFileSaver(suggestedName = fileName, defaultExtension = "db")
             ?: throw IllegalStateException("File saving cancelled")
 
         // Copy the database file to the selected location

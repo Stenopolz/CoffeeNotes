@@ -2,6 +2,7 @@ package ui.homescreen
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import data.Coffee
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
+import ui.photo.loadPhoto
 import kotlin.time.Duration.Companion.milliseconds
 
 class HomeScreenModel(
@@ -35,6 +37,8 @@ class HomeScreenModel(
     }
 
     fun getCoffee(): StateFlow<List<Coffee>> = coffeeList
+
+    suspend fun loadPhoto(photoId: Int): ImageBitmap? = repository.loadPhoto(photoId)
 
     fun searchCoffee(query: String) {
         viewModelScope.launch {

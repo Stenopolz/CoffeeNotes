@@ -6,10 +6,13 @@ import shared.di.initKoin
 import ui.coffeedetailsscreen.CoffeeDetailsScreenModel
 import ui.coffeeeditorscreen.CoffeeEditorScreenModel
 import ui.homescreen.HomeScreenModel
+import ui.photo.PhotoProcessor
+import ui.photo.PhotoProcessorImpl
 import ui.recipeeditorscreen.RecipeEditorScreenModel
 import ui.settingsscreen.SettingsScreenModel
 
 val screenViewModels = module {
+    factory<PhotoProcessor> { PhotoProcessorImpl() }
     factory {
         HomeScreenModel(
             repository = get(),
@@ -32,6 +35,7 @@ val screenViewModels = module {
         CoffeeEditorScreenModel(
             coffeeId = coffeeId,
             repository = get(),
+            photoProcessor = get(),
         )
     }
     factory {

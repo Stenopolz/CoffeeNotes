@@ -25,12 +25,13 @@ unknown sources. Artifacts are retained for 30 days.
 - Room for local database
 - [Navigation Compose](https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-navigation.html) for navigation and lifecycle-aware screen management
 - [Koin](https://github.com/InsertKoinIO/koin) for dependency injection
-- [FileKit](https://github.com/vinceglb/FileKit) for crossplatform file operations
+- [FileKit](https://github.com/vinceglb/FileKit) for crossplatform file operations, camera and gallery
 - [Kermit](https://github.com/touchlab/Kermit) for logging
 
 ### Existing functions are:
 - View coffee list
 - Search/Add/Edit/Delete coffee
+- Add a coffee photo from the camera or gallery, with cropping, and replace or remove it
 - View coffee recipes
 - Add/Edit/Duplicate/Delete recipe for existing coffee
 - Export/Import database file for backup purposes

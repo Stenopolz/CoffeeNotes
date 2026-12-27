@@ -12,6 +12,13 @@
     <string name="country_of_origin">Country of origin</string>
     <string name="roaster_name">Roaster Name</string>
     <string name="rating_1_10">Rating (1-10)</string>
+    <string name="camera">Camera</string>
+    <string name="gallery">Gallery</string>
+    <string name="remove">Remove</string>
+    <string name="crop_photo">Move and zoom to crop</string>
+    <string name="use_photo">Use photo</string>
+    <string name="photo_error">Cannot open this photo</string>
+    <string name="camera_error">Cannot open the camera</string>
     <string name="name_format">Name: %1$s</string>
     <string name="origin_format">Origin: %1$s</string>
     <string name="roaster_format">Roaster: %1$s</string>

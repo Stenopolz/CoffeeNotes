@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.TextFieldState
@@ -32,6 +34,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -41,6 +44,10 @@ import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
+import ui.photo.CoffeePhoto
+
+/** Makes the photo about square on a card with one line for each text. */
+private val PHOTO_WIDTH = 124.dp
 
 @Composable
 fun HomeScreen(
@@ -123,8 +130,8 @@ private fun MainContent(
             stickyHeader {
                 SearchBarRow(searchFieldState)
             }
-            items(coffeeList) { coffee ->
-                CoffeeRow(coffee) {
+            items(coffeeList, key = { it.id }) { coffee ->
+                CoffeeRow(coffee, screenModel::loadPhoto) {
                     navigateToDetails(coffee.id)
                 }
             }
@@ -171,6 +178,7 @@ private fun SearchBarRow(searchFieldState: TextFieldState) {
 @Composable
 private fun CoffeeRow(
     coffee: Coffee,
+    loadPhoto: suspend (photoId: Int) -> ImageBitmap?,
     onClick: () -> Unit,
 ) {
     Card(
@@ -178,33 +186,45 @@ private fun CoffeeRow(
             .fillMaxWidth()
             .clickable(onClick = onClick),
     ) {
-        Column(
-            modifier = Modifier
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = 8.dp,
+        Box {
+            // The text sets the height of the card, and the photo fills it
+            Box(Modifier.matchParentSize()) {
+                CoffeePhoto(
+                    photoId = coffee.photoId,
+                    title = coffee.title,
+                    loadPhoto = loadPhoto,
+                    modifier = Modifier.width(PHOTO_WIDTH).fillMaxHeight(),
                 )
-        ) {
-            Text(
-                text = coffee.title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
+            }
+            Column(
                 modifier = Modifier.padding(
-                    top = 8.dp
-                ),
-                text = coffee.origin,
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = coffee.roaster,
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = stringResource(Res.string.rating_format, coffee.rating),
-                style = MaterialTheme.typography.titleMedium
-            )
+                    start = PHOTO_WIDTH + 16.dp,
+                    top = 8.dp,
+                    end = 16.dp,
+                    bottom = 8.dp,
+                )
+            ) {
+                Text(
+                    text = coffee.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    modifier = Modifier.padding(
+                        top = 8.dp
+                    ),
+                    text = coffee.origin,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = coffee.roaster,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(Res.string.rating_format, coffee.rating),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
         }
     }
 }

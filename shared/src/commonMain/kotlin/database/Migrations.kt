@@ -80,3 +80,21 @@ internal val MIGRATION_2_3 = object : Migration(2, 3) {
         execSQL("INSERT INTO `$name`(`$name`) VALUES ('rebuild')")
     }
 }
+
+/** Adds the table with the coffee photos. */
+internal val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(connection: SQLiteConnection) {
+        // The SQL has to match the schema that Room exports to schemas/4.json
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `photos` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `jpeg` BLOB NOT NULL)")
+        connection.execSQL("ALTER TABLE `coffee` ADD COLUMN `photoId` INTEGER REFERENCES `photos`(`id`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_coffee_photoId` ON `coffee` (`photoId`)")
+
+        connection.execSQL("DROP VIEW `coffee_details`")
+        connection.execSQL(
+            "CREATE VIEW `coffee_details` AS SELECT coffee.id AS id, coffee.title AS title, IFNULL(countries.name, '') AS country, " +
+                "IFNULL(roasters.name, '') AS roaster, coffee.rating AS rating, coffee.photoId AS photoId FROM coffee " +
+                "LEFT JOIN countries ON countries.id = coffee.countryId " +
+                "LEFT JOIN roasters ON roasters.id = coffee.roasterId"
+        )
+    }
+}

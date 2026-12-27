@@ -1,9 +1,16 @@
 package ui
 
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
+import androidx.compose.ui.graphics.colorspace.ColorSpace
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import coffeenotes.composeapp.generated.resources.Res
+import coffeenotes.composeapp.generated.resources.photo_error
 import data.Coffee
 import data.Recipe
 import di.screenViewModels
 import domain.CoffeeRepository
+import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -17,12 +24,15 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import ui.coffeedetailsscreen.CoffeeDetailsScreenModel
 import ui.coffeeeditorscreen.CoffeeEditorScreenModel
+import ui.photo.CropArea
+import ui.photo.PhotoProcessor
 import ui.recipeeditorscreen.RecipeEditorScreenModel
 import ui.recipeeditorscreen.RecipeEditorScreenModel.NavigationEvent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScreenModelTest {
@@ -82,7 +92,7 @@ class ScreenModelTest {
 
     @Test
     fun coffeeEditorLoadsExistingCoffee() = runTest {
-        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository)
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository, photoProcessor = TestPhotoProcessor())
         assertEquals(EditorState.Loading, model.state.value)
         advanceUntilIdle()
         assertEquals(EditorState.Ready(coffee), model.state.value)
@@ -90,12 +100,12 @@ class ScreenModelTest {
 
     @Test
     fun coffeeEditorGoesBackWhenCoffeeIsMissing() = runTest {
-        CoffeeEditorScreenModel(coffeeId = 5, repository = repository).navigateBack.first()
+        CoffeeEditorScreenModel(coffeeId = 5, repository = repository, photoProcessor = TestPhotoProcessor()).navigateBack.first()
     }
 
     @Test
     fun repeatedSaveAddsOneCoffee() = runTest {
-        val model = CoffeeEditorScreenModel(coffeeId = null, repository = repository)
+        val model = CoffeeEditorScreenModel(coffeeId = null, repository = repository, photoProcessor = TestPhotoProcessor())
         repeat(2) { model.saveCoffee(title = "New", origin = "", roaster = "", rating = "7") }
         advanceUntilIdle()
         assertEquals(listOf(Coffee(title = "New", origin = "", roaster = "", rating = 7)), repository.addedCoffees)
@@ -104,7 +114,7 @@ class ScreenModelTest {
     @Test
     fun coffeeEditorSuggestsRoastersForTheLatestText() = runTest {
         val repository = TestRepository(listOf(coffee), emptyList(), suggestRoasters = { listOf("$it 1", "$it 2") })
-        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository)
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository, photoProcessor = TestPhotoProcessor())
         advanceUntilIdle()
         assertEquals(emptyList(), model.roasterSuggestions.value)
         model.onRoasterChange("D")
@@ -124,7 +134,7 @@ class ScreenModelTest {
             suggestRoasters = { listOf("Koppi") },
             suggestCountries = { listOf("Kenya") },
         )
-        val model = CoffeeEditorScreenModel(coffeeId = null, repository = repository)
+        val model = CoffeeEditorScreenModel(coffeeId = null, repository = repository, photoProcessor = TestPhotoProcessor())
         model.onCountryChange("K")
         advanceUntilIdle()
         assertEquals(listOf("Kenya"), model.countrySuggestions.value)
@@ -141,7 +151,7 @@ class ScreenModelTest {
             emptyList(),
             suggestRoasters = { if (it == "D") error("Broken database") else listOf("Drop") },
         )
-        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository)
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository, photoProcessor = TestPhotoProcessor())
         model.onRoasterChange("D")
         advanceUntilIdle()
         assertEquals(EditorState.Ready(coffee), model.state.value)
@@ -149,6 +159,90 @@ class ScreenModelTest {
         model.onRoasterChange("Dr")
         advanceUntilIdle()
         assertEquals(listOf("Drop"), model.roasterSuggestions.value)
+    }
+
+    @Test
+    fun croppedPhotoIsSavedWithTheCoffee() = runTest {
+        val model = CoffeeEditorScreenModel(coffeeId = null, repository = repository, photoProcessor = TestPhotoProcessor())
+        model.onGalleryPhoto(PlatformFile("photo.jpg"))
+        advanceUntilIdle()
+        assertEquals(TestPhoto, model.photoToCrop.value)
+        assertNull(model.newPhoto.value)
+        model.onCropConfirm(CropArea(1f, 2f, 3f))
+        advanceUntilIdle()
+        assertNull(model.photoToCrop.value)
+        model.saveCoffee(title = "New", origin = "", roaster = "", rating = "7")
+        advanceUntilIdle()
+        assertEquals(listOf<String?>("1.0 2.0 3.0"), repository.savedPhotos)
+    }
+
+    @Test
+    fun dismissedCropKeepsThePreviousPhoto() = runTest {
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository, photoProcessor = TestPhotoProcessor())
+        model.onGalleryPhoto(PlatformFile("photo.jpg"))
+        advanceUntilIdle()
+        model.onCropDismiss()
+        assertNull(model.photoToCrop.value)
+        model.saveCoffee(title = "Coffee", origin = "", roaster = "", rating = "0")
+        advanceUntilIdle()
+        assertEquals(listOf<String?>(null), repository.savedPhotos)
+    }
+
+    @Test
+    fun removedPhotoIsDroppedOnSave() = runTest {
+        val repository = TestRepository(listOf(coffee.copy(photoId = 4)), emptyList())
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository, photoProcessor = TestPhotoProcessor())
+        model.onGalleryPhoto(PlatformFile("photo.jpg"))
+        advanceUntilIdle()
+        model.onCropConfirm(CropArea(1f, 2f, 3f))
+        advanceUntilIdle()
+        model.onPhotoRemove()
+        assertNull(model.newPhoto.value)
+        model.saveCoffee(title = "Coffee", origin = "", roaster = "", rating = "0")
+        advanceUntilIdle()
+        assertEquals(listOf(coffee), repository.updatedCoffees)
+        assertEquals(listOf<String?>(null), repository.savedPhotos)
+    }
+
+    @Test
+    fun storedPhotoIsKeptWhenOtherFieldsChange() = runTest {
+        val repository = TestRepository(listOf(coffee.copy(photoId = 4)), emptyList())
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository, photoProcessor = TestPhotoProcessor())
+        advanceUntilIdle()
+        model.saveCoffee(title = "Edited", origin = "", roaster = "", rating = "0")
+        advanceUntilIdle()
+        assertEquals(listOf(coffee.copy(title = "Edited", photoId = 4)), repository.updatedCoffees)
+    }
+
+    @Test
+    fun coffeeIsNotSavedWhileThePhotoIsProcessed() = runTest {
+        val model = CoffeeEditorScreenModel(coffeeId = null, repository = repository, photoProcessor = TestPhotoProcessor())
+        model.onGalleryPhoto(PlatformFile("photo.jpg"))
+        model.saveCoffee(title = "New", origin = "", roaster = "", rating = "7")
+        advanceUntilIdle()
+        assertEquals(false, model.isPhotoProcessing.value)
+        // The photo is open now and waits to be cropped
+        model.saveCoffee(title = "New", origin = "", roaster = "", rating = "7")
+        advanceUntilIdle()
+        assertEquals(emptyList(), repository.addedCoffees)
+        model.onCropDismiss()
+        model.saveCoffee(title = "New", origin = "", roaster = "", rating = "7")
+        advanceUntilIdle()
+        assertEquals(1, repository.addedCoffees.size)
+    }
+
+    @Test
+    fun brokenPhotoShowsAMessageAndAnotherOneCanBePicked() = runTest {
+        val processor = TestPhotoProcessor(broken = true)
+        val model = CoffeeEditorScreenModel(coffeeId = null, repository = repository, photoProcessor = processor)
+        model.onGalleryPhoto(PlatformFile("photo.jpg"))
+        assertEquals(Res.string.photo_error, model.messageEvents.first())
+        advanceUntilIdle()
+        assertNull(model.photoToCrop.value)
+        processor.broken = false
+        model.onGalleryPhoto(PlatformFile("photo.jpg"))
+        advanceUntilIdle()
+        assertEquals(TestPhoto, model.photoToCrop.value)
     }
 
     @Test
@@ -189,6 +283,8 @@ private class TestRepository(
     private val suggestCountries: (String) -> List<String> = { emptyList() },
 ) : CoffeeRepository {
     val addedCoffees = mutableListOf<Coffee>()
+    val updatedCoffees = mutableListOf<Coffee>()
+    val savedPhotos = mutableListOf<String?>()
     val addedRecipes = mutableListOf<Recipe>()
 
     override suspend fun getCoffee(coffeeId: Int): Coffee? = coffees.firstOrNull { it.id == coffeeId }
@@ -196,8 +292,14 @@ private class TestRepository(
     override suspend fun suggestCountries(text: String): List<String> = suggestCountries.invoke(text)
     override suspend fun getRecipes(coffeeId: Int): List<Recipe> = recipes.filter { it.coffeeId == coffeeId }
 
-    override suspend fun addCoffee(coffee: Coffee) {
+    override suspend fun addCoffee(coffee: Coffee, newPhotoJpeg: ByteArray?) {
         addedCoffees += coffee
+        savedPhotos += newPhotoJpeg?.decodeToString()
+    }
+
+    override suspend fun updateCoffee(coffee: Coffee, newPhotoJpeg: ByteArray?) {
+        updatedCoffees += coffee
+        savedPhotos += newPhotoJpeg?.decodeToString()
     }
 
     override suspend fun addRecipe(recipe: Recipe): Recipe {
@@ -207,7 +309,7 @@ private class TestRepository(
 
     override suspend fun getCoffeeList(): List<Coffee> = error("Unexpected call")
     override suspend fun searchCoffee(query: String): List<Coffee> = error("Unexpected call")
-    override suspend fun updateCoffee(coffee: Coffee): Unit = error("Unexpected call")
+    override suspend fun getPhotoJpeg(photoId: Int): ByteArray? = error("Unexpected call")
     override suspend fun removeCoffee(coffee: Coffee): Unit = error("Unexpected call")
     override suspend fun updateRecipe(recipe: Recipe): Unit = error("Unexpected call")
     override suspend fun removeRecipe(recipe: Recipe): Unit = error("Unexpected call")
@@ -218,4 +320,30 @@ private class TestRepository(
     companion object {
         const val NEW_ID = 10
     }
+}
+
+/** Its JPEG is the text of the crop area. */
+private class TestPhotoProcessor(var broken: Boolean = false) : PhotoProcessor {
+    override suspend fun open(file: PlatformFile): ImageBitmap = if (broken) error("Broken photo") else TestPhoto
+    override suspend fun crop(photo: ImageBitmap, area: CropArea): ByteArray =
+        "${area.left} ${area.top} ${area.side}".encodeToByteArray()
+    override suspend fun decode(jpeg: ByteArray): ImageBitmap = TestPhoto
+}
+
+private object TestPhoto : ImageBitmap {
+    override val width = 100
+    override val height = 100
+    override val colorSpace: ColorSpace = ColorSpaces.Srgb
+    override val hasAlpha = false
+    override val config = ImageBitmapConfig.Argb8888
+    override fun prepareToDraw() = Unit
+    override fun readPixels(
+        buffer: IntArray,
+        startX: Int,
+        startY: Int,
+        width: Int,
+        height: Int,
+        bufferOffset: Int,
+        stride: Int,
+    ) = Unit
 }
