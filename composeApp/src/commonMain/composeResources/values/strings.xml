@@ -14,6 +14,7 @@
     <string name="rating_1_10">Rating (1-10)</string>
     <string name="camera">Camera</string>
     <string name="gallery">Gallery</string>
+    <string name="remove">Remove</string>
     <string name="crop_photo">Move and zoom to crop</string>
     <string name="use_photo">Use photo</string>
     <string name="photo_error">Cannot open this photo</string>

@@ -3,7 +3,7 @@ package ui.coffeeeditorscreen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Save
@@ -174,7 +175,7 @@ private fun Editor(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             PhotoPicker(
-                photoId = coffee?.photoId,
+                storedPhotoId = coffee?.photoId,
                 title = title,
                 isProcessing = isPhotoProcessing,
                 screenModel = screenModel,
@@ -222,12 +223,14 @@ private fun Editor(
 
 @Composable
 private fun PhotoPicker(
-    photoId: Int?,
+    storedPhotoId: Int?,
     title: String,
     isProcessing: Boolean,
     screenModel: CoffeeEditorScreenModel,
 ) {
     val newPhoto by screenModel.newPhoto.collectAsState()
+    val isStoredPhotoRemoved by screenModel.isStoredPhotoRemoved.collectAsState()
+    val photoId = storedPhotoId.takeUnless { isStoredPhotoRemoved }
     val camera = rememberCameraPickerLauncher(
         onError = { screenModel.onPickerError(Res.string.camera_error) },
     ) { file -> file?.let(screenModel::onCameraPhoto) }
@@ -249,9 +252,13 @@ private fun PhotoPicker(
             }
             if (isProcessing) CircularProgressIndicator()
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Wraps, because all three buttons do not fit next to each other on a narrow screen
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             PhotoButton(Icons.Filled.PhotoCamera, stringResource(Res.string.camera), !isProcessing) { camera.launch() }
             PhotoButton(Icons.Filled.PhotoLibrary, stringResource(Res.string.gallery), !isProcessing) { gallery.launch() }
+            if (newPhoto != null || photoId != null) {
+                PhotoButton(Icons.Filled.Delete, stringResource(Res.string.remove), !isProcessing) { screenModel.onPhotoRemove() }
+            }
         }
     }
 }

@@ -189,6 +189,32 @@ class ScreenModelTest {
     }
 
     @Test
+    fun removedPhotoIsDroppedOnSave() = runTest {
+        val repository = TestRepository(listOf(coffee.copy(photoId = 4)), emptyList())
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository, photoProcessor = TestPhotoProcessor())
+        model.onGalleryPhoto(PlatformFile("photo.jpg"))
+        advanceUntilIdle()
+        model.onCropConfirm(CropArea(1f, 2f, 3f))
+        advanceUntilIdle()
+        model.onPhotoRemove()
+        assertNull(model.newPhoto.value)
+        model.saveCoffee(title = "Coffee", origin = "", roaster = "", rating = "0")
+        advanceUntilIdle()
+        assertEquals(listOf(coffee), repository.updatedCoffees)
+        assertEquals(listOf<String?>(null), repository.savedPhotos)
+    }
+
+    @Test
+    fun storedPhotoIsKeptWhenOtherFieldsChange() = runTest {
+        val repository = TestRepository(listOf(coffee.copy(photoId = 4)), emptyList())
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository, photoProcessor = TestPhotoProcessor())
+        advanceUntilIdle()
+        model.saveCoffee(title = "Edited", origin = "", roaster = "", rating = "0")
+        advanceUntilIdle()
+        assertEquals(listOf(coffee.copy(title = "Edited", photoId = 4)), repository.updatedCoffees)
+    }
+
+    @Test
     fun coffeeIsNotSavedWhileThePhotoIsProcessed() = runTest {
         val model = CoffeeEditorScreenModel(coffeeId = null, repository = repository, photoProcessor = TestPhotoProcessor())
         model.onGalleryPhoto(PlatformFile("photo.jpg"))
@@ -250,6 +276,7 @@ private class TestRepository(
     private val suggestCountries: (String) -> List<String> = { emptyList() },
 ) : CoffeeRepository {
     val addedCoffees = mutableListOf<Coffee>()
+    val updatedCoffees = mutableListOf<Coffee>()
     val savedPhotos = mutableListOf<String?>()
     val addedRecipes = mutableListOf<Recipe>()
 
@@ -264,6 +291,7 @@ private class TestRepository(
     }
 
     override suspend fun updateCoffee(coffee: Coffee, newPhotoJpeg: ByteArray?) {
+        updatedCoffees += coffee
         savedPhotos += newPhotoJpeg?.decodeToString()
     }
 

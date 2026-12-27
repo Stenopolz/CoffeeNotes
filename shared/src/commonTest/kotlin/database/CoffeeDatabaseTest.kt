@@ -281,6 +281,19 @@ class CoffeeDatabaseTest {
     }
 
     @Test
+    fun removedPhotoIsDeletedAndTheCoffeeIsKept() = runTest {
+        withRepository {
+            addCoffee(coffee("A"), byteArrayOf(1))
+            addCoffee(coffee("B"), byteArrayOf(2))
+            val (a, b) = getCoffeeList()
+            updateCoffee(a.copy(photoId = null))
+            assertEquals(listOf(a.copy(photoId = null), b), getCoffeeList())
+            assertNull(getPhotoJpeg(assertNotNull(a.photoId)))
+            assertContentEquals(byteArrayOf(2), getPhotoJpeg(assertNotNull(b.photoId)))
+        }
+    }
+
+    @Test
     fun migratedCoffeesCanGetAPhoto() = runTest {
         createVersion1 { insertCoffee(id = 3, title = "First", origin = "Kenya", roaster = "Drop") }
         withRepository {

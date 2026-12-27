@@ -31,7 +31,7 @@ unknown sources. Artifacts are retained for 30 days.
 ### Existing functions are:
 - View coffee list
 - Search/Add/Edit/Delete coffee
-- Add a coffee photo from the camera or gallery, with cropping
+- Add a coffee photo from the camera or gallery, with cropping, and replace or remove it
 - View coffee recipes
 - Add/Edit/Duplicate/Delete recipe for existing coffee
 - Export/Import database file for backup purposes

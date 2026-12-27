@@ -36,7 +36,10 @@ interface CoffeeRepository {
     /** Adds [coffee], with a photo when [newPhotoJpeg] is given. */
     suspend fun addCoffee(coffee: Coffee, newPhotoJpeg: ByteArray? = null)
 
-    /** Updates [coffee]. Its photo is replaced when [newPhotoJpeg] is given and kept otherwise. */
+    /**
+     * Updates [coffee]. Its photo is replaced when [newPhotoJpeg] is given. Otherwise it is kept,
+     * or removed when the [Coffee.photoId] is null.
+     */
     suspend fun updateCoffee(coffee: Coffee, newPhotoJpeg: ByteArray? = null)
     suspend fun removeCoffee(coffee: Coffee)
     suspend fun getPhotoJpeg(photoId: Int): ByteArray?
@@ -99,7 +102,7 @@ class CoffeeRepositoryImpl(
             coffee.toEntity(
                 countryId = countryDao.getOrInsertId(coffee.origin, current?.countryId),
                 roasterId = roasterDao.getOrInsertId(coffee.roaster, current?.roasterId),
-                photoId = newPhotoJpeg?.let { insertPhoto(it) } ?: current?.photoId,
+                photoId = newPhotoJpeg?.let { insertPhoto(it) } ?: coffee.photoId,
             )
         )
         deleteUnusedRows()

@@ -50,6 +50,10 @@ class CoffeeEditorScreenModel(
 
     /** The photo that replaces the stored one when the coffee is saved. */
     val newPhoto = croppedPhoto.asStateFlow()
+    private val storedPhotoRemoved = MutableStateFlow(false)
+
+    /** The stored photo is deleted only when the coffee is saved. */
+    val isStoredPhotoRemoved = storedPhotoRemoved.asStateFlow()
     private val openedPhoto = MutableStateFlow<ImageBitmap?>(null)
 
     /** Not null while the user is cropping a photo. */
@@ -116,6 +120,11 @@ class CoffeeEditorScreenModel(
         openedPhoto.value = null
     }
 
+    fun onPhotoRemove() {
+        croppedPhoto.value = null
+        storedPhotoRemoved.value = true
+    }
+
     private fun processPhoto(block: suspend () -> Unit) {
         if (photoProcessing.value) return
         photoProcessing.value = true
@@ -145,6 +154,7 @@ class CoffeeEditorScreenModel(
         if (saving || photoProcessing.value) return
         saving = true
         val newPhotoJpeg = croppedPhoto.value?.jpeg
+        val photoRemoved = storedPhotoRemoved.value
         viewModelScope.launch {
             if (coffee != null) {
                 // Edit mode - update existing coffee
@@ -154,6 +164,7 @@ class CoffeeEditorScreenModel(
                         origin = origin,
                         roaster = roaster,
                         rating = rating.toIntOrNull() ?: 0,
+                        photoId = coffee.photoId.takeUnless { photoRemoved },
                     ),
                     newPhotoJpeg = newPhotoJpeg,
                 )
