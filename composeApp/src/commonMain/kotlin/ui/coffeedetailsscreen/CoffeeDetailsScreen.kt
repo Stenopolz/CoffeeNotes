@@ -32,7 +32,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import data.Coffee
 import data.Recipe
@@ -66,9 +66,9 @@ fun CoffeeDetailsScreen(
     LaunchedEffect(screenModel) {
         screenModel.navigateBack.collect { currentNavigateBack() }
     }
-    val coffee by screenModel.getCoffee().collectAsState()
-    val recipeList by screenModel.getRecipes().collectAsState()
-    val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsState()
+    val coffee by screenModel.getCoffee().collectAsStateWithLifecycle()
+    val recipeList by screenModel.getRecipes().collectAsStateWithLifecycle()
+    val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) { screenModel.onStart() }
 

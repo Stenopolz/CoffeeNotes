@@ -38,7 +38,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +52,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import data.Coffee
 import io.github.vinceglb.filekit.FileKit
@@ -87,7 +87,7 @@ fun CoffeeEditorScreen(
         screenModel.navigateBack.collect { currentNavigateBack() }
     }
 
-    val state by screenModel.state.collectAsState()
+    val state by screenModel.state.collectAsStateWithLifecycle()
     when (val current = state) {
         EditorState.Loading -> LoadingIndicator()
         is EditorState.Ready -> Editor(
@@ -114,12 +114,12 @@ private fun Editor(
     var roaster by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(coffee?.roaster ?: ""))
     }
-    val countrySuggestions by screenModel.countrySuggestions.collectAsState()
-    val roasterSuggestions by screenModel.roasterSuggestions.collectAsState()
+    val countrySuggestions by screenModel.countrySuggestions.collectAsStateWithLifecycle()
+    val roasterSuggestions by screenModel.roasterSuggestions.collectAsStateWithLifecycle()
     var rating by rememberSaveable { mutableStateOf(coffee?.rating?.toString() ?: "0") }
     val snackbarHostState = remember { SnackbarHostState() }
-    val isPhotoProcessing by screenModel.isPhotoProcessing.collectAsState()
-    val photoToCrop by screenModel.photoToCrop.collectAsState()
+    val isPhotoProcessing by screenModel.isPhotoProcessing.collectAsStateWithLifecycle()
+    val photoToCrop by screenModel.photoToCrop.collectAsStateWithLifecycle()
     val digitsPattern = remember { Regex("^\\d*\$") }
 
     LaunchedEffect(screenModel) {
@@ -233,8 +233,8 @@ private fun PhotoPicker(
     isProcessing: Boolean,
     screenModel: CoffeeEditorScreenModel,
 ) {
-    val newPhoto by screenModel.newPhoto.collectAsState()
-    val isStoredPhotoRemoved by screenModel.isStoredPhotoRemoved.collectAsState()
+    val newPhoto by screenModel.newPhoto.collectAsStateWithLifecycle()
+    val isStoredPhotoRemoved by screenModel.isStoredPhotoRemoved.collectAsStateWithLifecycle()
     val photoId = storedPhotoId.takeUnless { isStoredPhotoRemoved }
     // Always the same file, so it can be deleted by its path. On Android the launcher returns a content URI,
     // which cannot be deleted, and the app may have been restarted while the camera was open.

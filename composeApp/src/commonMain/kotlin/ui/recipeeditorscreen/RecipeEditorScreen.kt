@@ -32,7 +32,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.back
@@ -93,7 +93,7 @@ fun RecipeEditorScreen(
         }
     }
 
-    val state by screenModel.state.collectAsState()
+    val state by screenModel.state.collectAsStateWithLifecycle()
     when (val current = state) {
         EditorState.Loading -> LoadingIndicator()
         is EditorState.Ready -> Editor(
@@ -114,7 +114,7 @@ private fun Editor(
     navigateBack: () -> Unit,
 ) {
     val isEditMode = recipe != null
-    val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsState()
+    val showConfirmationDialog by screenModel.getShowDeleteConfirmationDialog().collectAsStateWithLifecycle()
     var showMenu by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val duplicateMessage = stringResource(Res.string.editing_duplicated_recipe)
