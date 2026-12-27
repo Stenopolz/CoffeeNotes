@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -46,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
@@ -250,11 +252,12 @@ private fun PhotoPicker(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(contentAlignment = Alignment.Center) {
+            val photoModifier = Modifier.size(PHOTO_SIZE).clip(MaterialTheme.shapes.medium)
             val preview = newPhoto?.preview
             if (preview != null) {
-                CoffeePhoto(preview, PHOTO_SIZE)
+                CoffeePhoto(preview, photoModifier)
             } else {
-                CoffeePhoto(photoId, title, PHOTO_SIZE, screenModel::loadPhoto)
+                CoffeePhoto(photoId, title, screenModel::loadPhoto, photoModifier)
             }
             if (isProcessing) CircularProgressIndicator()
         }

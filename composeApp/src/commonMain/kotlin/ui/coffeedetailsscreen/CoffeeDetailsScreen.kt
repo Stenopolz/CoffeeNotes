@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -35,6 +36,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -128,8 +130,8 @@ fun CoffeeDetailsScreen(
                     CoffeePhoto(
                         photoId = displayedCoffee.photoId,
                         title = displayedCoffee.title,
-                        size = 200.dp,
                         loadPhoto = screenModel::loadPhoto,
+                        modifier = Modifier.size(200.dp).clip(MaterialTheme.shapes.medium),
                     )
                 }
             }

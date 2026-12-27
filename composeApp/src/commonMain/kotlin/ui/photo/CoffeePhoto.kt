@@ -2,7 +2,8 @@ package ui.photo
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -16,12 +17,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Dp
 import co.touchlab.kermit.Logger
 import domain.CoffeeRepository
 import kotlinx.coroutines.CancellationException
@@ -35,12 +34,14 @@ private sealed interface PhotoState {
     data class Loaded(val photo: ImageBitmap) : PhotoState
 }
 
-/** Shows the stored photo with [photoId], or a placeholder made from [title] when there is none. */
+/**
+ * Shows the stored photo with [photoId], or a placeholder made from [title] when there is none.
+ * The [modifier] has to set the size.
+ */
 @Composable
 internal fun CoffeePhoto(
     photoId: Int?,
     title: String,
-    size: Dp,
     loadPhoto: suspend (photoId: Int) -> ImageBitmap?,
     modifier: Modifier = Modifier,
 ) {
@@ -52,17 +53,17 @@ internal fun CoffeePhoto(
             }
         }
         when (val current = state) {
-            PhotoState.Loading -> PhotoFrame(size, modifier) {}
-            PhotoState.Missing -> PhotoPlaceholder(title, size, modifier)
-            is PhotoState.Loaded -> CoffeePhoto(current.photo, size, modifier)
+            PhotoState.Loading -> PhotoFrame(modifier) {}
+            PhotoState.Missing -> PhotoPlaceholder(title, modifier)
+            is PhotoState.Loaded -> CoffeePhoto(current.photo, modifier)
         }
     }
 }
 
 /** The name of the coffee is always next to the photo, so the photo itself has no description. */
 @Composable
-internal fun CoffeePhoto(photo: ImageBitmap, size: Dp, modifier: Modifier = Modifier) {
-    PhotoFrame(size, modifier) {
+internal fun CoffeePhoto(photo: ImageBitmap, modifier: Modifier = Modifier) {
+    PhotoFrame(modifier) {
         Image(
             bitmap = photo,
             contentDescription = null,
@@ -73,14 +74,15 @@ internal fun CoffeePhoto(photo: ImageBitmap, size: Dp, modifier: Modifier = Modi
 }
 
 @Composable
-private fun PhotoPlaceholder(title: String, size: Dp, modifier: Modifier) {
-    PhotoFrame(size, modifier) {
+private fun PhotoPlaceholder(title: String, modifier: Modifier) {
+    PhotoFrame(modifier) {
+        val symbolSize = minOf(maxWidth, maxHeight) / 2
         val letter = firstLetter(title)
         if (letter == null) {
             Icon(
                 imageVector = Icons.Filled.Coffee,
                 contentDescription = null,
-                modifier = Modifier.size(size / 2),
+                modifier = Modifier.size(symbolSize),
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         } else {
@@ -91,8 +93,8 @@ private fun PhotoPlaceholder(title: String, size: Dp, modifier: Modifier) {
                 // Follows the frame and not the font scale, like the photo it stands for
                 style = with(LocalDensity.current) {
                     MaterialTheme.typography.displayLarge.copy(
-                        fontSize = (size / 2).toSp(),
-                        lineHeight = (size / 2).toSp(),
+                        fontSize = symbolSize.toSp(),
+                        lineHeight = symbolSize.toSp(),
                     )
                 },
             )
@@ -101,12 +103,9 @@ private fun PhotoPlaceholder(title: String, size: Dp, modifier: Modifier) {
 }
 
 @Composable
-private fun PhotoFrame(size: Dp, modifier: Modifier, content: @Composable () -> Unit) {
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.primaryContainer),
+private fun PhotoFrame(modifier: Modifier, content: @Composable BoxWithConstraintsScope.() -> Unit) {
+    BoxWithConstraints(
+        modifier = modifier.background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         content()

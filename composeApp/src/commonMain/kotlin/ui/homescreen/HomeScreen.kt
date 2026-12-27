@@ -4,12 +4,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.TextFieldState
@@ -44,6 +45,9 @@ import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 import ui.photo.CoffeePhoto
+
+/** Makes the photo about square on a card with one line for each text. */
+private val PHOTO_WIDTH = 124.dp
 
 @Composable
 fun HomeScreen(
@@ -182,21 +186,24 @@ private fun CoffeeRow(
             .fillMaxWidth()
             .clickable(onClick = onClick),
     ) {
-        Row(
-            modifier = Modifier.padding(
-                horizontal = 16.dp,
-                vertical = 8.dp,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CoffeePhoto(
-                photoId = coffee.photoId,
-                title = coffee.title,
-                size = 96.dp,
-                loadPhoto = loadPhoto,
-            )
-            Column {
+        Box {
+            // The text sets the height of the card, and the photo fills it
+            Box(Modifier.matchParentSize()) {
+                CoffeePhoto(
+                    photoId = coffee.photoId,
+                    title = coffee.title,
+                    loadPhoto = loadPhoto,
+                    modifier = Modifier.width(PHOTO_WIDTH).fillMaxHeight(),
+                )
+            }
+            Column(
+                modifier = Modifier.padding(
+                    start = PHOTO_WIDTH + 16.dp,
+                    top = 8.dp,
+                    end = 16.dp,
+                    bottom = 8.dp,
+                )
+            ) {
                 Text(
                     text = coffee.title,
                     style = MaterialTheme.typography.titleLarge,
