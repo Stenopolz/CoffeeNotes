@@ -14,12 +14,13 @@ import kotlinx.coroutines.IO
         RecipeEntity::class,
         RoasterEntity::class,
         CountryEntity::class,
+        PhotoEntity::class,
         CoffeeFtsEntity::class,
         RoasterFtsEntity::class,
         CountryFtsEntity::class,
     ],
     views = [CoffeeDetailsView::class],
-    version = 3,
+    version = 4,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class CoffeeDatabase : RoomDatabase() {
@@ -27,13 +28,14 @@ abstract class CoffeeDatabase : RoomDatabase() {
     abstract fun getRecipeDao(): RecipeDao
     abstract fun getRoasterDao(): RoasterDao
     abstract fun getCountryDao(): CountryDao
+    abstract fun getPhotoDao(): PhotoDao
 
     companion object {
         fun getCoffeeDatabase(
             builder: Builder<CoffeeDatabase>
         ): CoffeeDatabase {
             return builder
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .setDriver(BundledSQLiteDriver())
                 .setQueryCoroutineContext(Dispatchers.IO)
                 .build()
@@ -44,6 +46,7 @@ abstract class CoffeeDatabase : RoomDatabase() {
         const val RECIPE_TABLE_NAME = "recipes"
         const val ROASTER_TABLE_NAME = "roasters"
         const val COUNTRY_TABLE_NAME = "countries"
+        const val PHOTO_TABLE_NAME = "photos"
         const val COFFEE_FTS_TABLE_NAME = "coffee_fts"
         const val ROASTER_FTS_TABLE_NAME = "roasters_fts"
         const val COUNTRY_FTS_TABLE_NAME = "countries_fts"

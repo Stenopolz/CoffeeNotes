@@ -14,7 +14,10 @@ import kotlinx.io.files.SystemTemporaryDirectory
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class CoffeeDatabaseTest {
@@ -247,6 +250,45 @@ class CoffeeDatabaseTest {
             updateCoffee(getCoffeeList().last().copy(origin = "Peru"))
             assertEquals(listOf(7), searchCoffee("peru drop").map { it.id })
             assertEquals(listOf(3), searchCoffee("kenya").map { it.id })
+        }
+    }
+
+    @Test
+    fun photosAreStoredReplacedAndDeletedWithTheirCoffee() = runTest {
+        val first = byteArrayOf(1, 2)
+        val second = byteArrayOf(3)
+        withRepository {
+            addCoffee(coffee("A"), first)
+            addCoffee(coffee("B"))
+            val (a, b) = getCoffeeList()
+            assertContentEquals(first, getPhotoJpeg(assertNotNull(a.photoId)))
+            assertNull(b.photoId)
+
+            updateCoffee(a.copy(title = "Edited"))
+            assertEquals(a.photoId, getCoffee(a.id)?.photoId)
+
+            updateCoffee(a, second)
+            val newPhotoId = assertNotNull(getCoffee(a.id)?.photoId)
+            assertNotEquals(a.photoId, newPhotoId)
+            assertContentEquals(second, getPhotoJpeg(newPhotoId))
+            assertNull(getPhotoJpeg(a.photoId))
+
+            updateCoffee(b, first)
+            assertContentEquals(first, getPhotoJpeg(assertNotNull(getCoffee(b.id)?.photoId)))
+            removeCoffee(a)
+            assertNull(getPhotoJpeg(newPhotoId))
+        }
+    }
+
+    @Test
+    fun migratedCoffeesCanGetAPhoto() = runTest {
+        createVersion1 { insertCoffee(id = 3, title = "First", origin = "Kenya", roaster = "Drop") }
+        withRepository {
+            val coffee = getCoffeeList().single()
+            assertNull(coffee.photoId)
+            updateCoffee(coffee, byteArrayOf(1))
+            assertContentEquals(byteArrayOf(1), getPhotoJpeg(assertNotNull(getCoffee(3)?.photoId)))
+            assertEquals(listOf(3), searchCoffee("kenya first").map { it.id })
         }
     }
 

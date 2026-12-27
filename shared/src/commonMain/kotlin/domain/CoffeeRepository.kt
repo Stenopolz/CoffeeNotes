@@ -11,6 +11,8 @@ import database.CoffeeDatabase
 import database.CoffeeDetailsView
 import database.CoffeeEntity
 import database.CountryDao
+import database.PhotoDao
+import database.PhotoEntity
 import database.RecipeDao
 import database.RecipeEntity
 import database.RoasterDao
@@ -30,9 +32,14 @@ interface CoffeeRepository {
 
     /** Saved country names that complete [text], best match first. */
     suspend fun suggestCountries(text: String): List<String>
-    suspend fun addCoffee(coffee: Coffee)
-    suspend fun updateCoffee(coffee: Coffee)
+
+    /** Adds [coffee], with a photo when [newPhotoJpeg] is given. */
+    suspend fun addCoffee(coffee: Coffee, newPhotoJpeg: ByteArray? = null)
+
+    /** Updates [coffee]. Its photo is replaced when [newPhotoJpeg] is given and kept otherwise. */
+    suspend fun updateCoffee(coffee: Coffee, newPhotoJpeg: ByteArray? = null)
     suspend fun removeCoffee(coffee: Coffee)
+    suspend fun getPhotoJpeg(photoId: Int): ByteArray?
     suspend fun getRecipes(coffeeId: Int): List<Recipe>
     suspend fun addRecipe(recipe: Recipe): Recipe
     suspend fun updateRecipe(recipe: Recipe)
@@ -51,6 +58,7 @@ class CoffeeRepositoryImpl(
     private var recipeDao: RecipeDao = database.getRecipeDao()
     private var roasterDao: RoasterDao = database.getRoasterDao()
     private var countryDao: CountryDao = database.getCountryDao()
+    private var photoDao: PhotoDao = database.getPhotoDao()
 
     override suspend fun getCoffeeList(): List<Coffee> {
         return coffeeDao.getAllCoffeeDetails().map { it.toAppData() }
@@ -75,31 +83,35 @@ class CoffeeRepositoryImpl(
     override suspend fun getCoffee(coffeeId: Int): Coffee? =
         coffeeDao.getCoffeeDetailsById(coffeeId)?.toAppData()
 
-    override suspend fun addCoffee(coffee: Coffee) = inTransaction {
+    override suspend fun addCoffee(coffee: Coffee, newPhotoJpeg: ByteArray?) = inTransaction {
         coffeeDao.insertCoffee(
             coffee.toEntity(
                 countryId = countryDao.getOrInsertId(coffee.origin),
                 roasterId = roasterDao.getOrInsertId(coffee.roaster),
+                photoId = newPhotoJpeg?.let { insertPhoto(it) },
             )
         )
     }
 
-    override suspend fun updateCoffee(coffee: Coffee) = inTransaction {
+    override suspend fun updateCoffee(coffee: Coffee, newPhotoJpeg: ByteArray?) = inTransaction {
         val current = coffeeDao.getCoffeeById(coffee.id)
         coffeeDao.updateCoffee(
             coffee.toEntity(
                 countryId = countryDao.getOrInsertId(coffee.origin, current?.countryId),
                 roasterId = roasterDao.getOrInsertId(coffee.roaster, current?.roasterId),
+                photoId = newPhotoJpeg?.let { insertPhoto(it) } ?: current?.photoId,
             )
         )
-        deleteUnusedNames()
+        deleteUnusedRows()
     }
 
     override suspend fun removeCoffee(coffee: Coffee) = inTransaction {
         recipeDao.deleteRecipesByCoffeeId(coffee.id)
         coffeeDao.deleteCoffeeById(coffee.id)
-        deleteUnusedNames()
+        deleteUnusedRows()
     }
+
+    override suspend fun getPhotoJpeg(photoId: Int): ByteArray? = photoDao.getById(photoId)?.jpeg
 
     override suspend fun getRecipes(coffeeId: Int): List<Recipe> {
         return recipeDao.getRecipesByCoffeeId(coffeeId).map { it.toAppData() }
@@ -134,6 +146,7 @@ class CoffeeRepositoryImpl(
         recipeDao = database.getRecipeDao()
         roasterDao = database.getRoasterDao()
         countryDao = database.getCountryDao()
+        photoDao = database.getPhotoDao()
     }
 
     private suspend fun inTransaction(block: suspend () -> Unit) {
@@ -142,9 +155,12 @@ class CoffeeRepositoryImpl(
         }
     }
 
-    private suspend fun deleteUnusedNames() {
+    private suspend fun insertPhoto(jpeg: ByteArray): Int = photoDao.insert(PhotoEntity(jpeg = jpeg)).toInt()
+
+    private suspend fun deleteUnusedRows() {
         roasterDao.deleteUnused()
         countryDao.deleteUnused()
+        photoDao.deleteUnused()
     }
 
     fun CoffeeDetailsView.toAppData(): Coffee {
@@ -153,17 +169,19 @@ class CoffeeRepositoryImpl(
             title = this.title,
             origin = this.country,
             roaster = this.roaster,
-            rating = this.rating
+            rating = this.rating,
+            photoId = this.photoId,
         )
     }
 
-    fun Coffee.toEntity(countryId: Int?, roasterId: Int?): CoffeeEntity {
+    fun Coffee.toEntity(countryId: Int?, roasterId: Int?, photoId: Int?): CoffeeEntity {
         return CoffeeEntity(
             id = this.id,
             title = this.title,
             countryId = countryId,
             roasterId = roasterId,
-            rating = this.rating
+            rating = this.rating,
+            photoId = photoId,
         )
     }
 
