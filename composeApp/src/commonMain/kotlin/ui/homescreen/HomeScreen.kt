@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -41,6 +43,7 @@ import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
+import ui.photo.CoffeePhoto
 
 @Composable
 fun HomeScreen(
@@ -123,8 +126,8 @@ private fun MainContent(
             stickyHeader {
                 SearchBarRow(searchFieldState)
             }
-            items(coffeeList) { coffee ->
-                CoffeeRow(coffee) {
+            items(coffeeList, key = { it.id }) { coffee ->
+                CoffeeRow(coffee, screenModel::loadPhoto) {
                     navigateToDetails(coffee.id)
                 }
             }
@@ -171,6 +174,7 @@ private fun SearchBarRow(searchFieldState: TextFieldState) {
 @Composable
 private fun CoffeeRow(
     coffee: Coffee,
+    loadPhoto: suspend (photoId: Int) -> ImageBitmap?,
     onClick: () -> Unit,
 ) {
     Card(
@@ -178,33 +182,42 @@ private fun CoffeeRow(
             .fillMaxWidth()
             .clickable(onClick = onClick),
     ) {
-        Column(
-            modifier = Modifier
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = 8.dp,
-                )
+        Row(
+            modifier = Modifier.padding(
+                horizontal = 16.dp,
+                vertical = 8.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = coffee.title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary
+            CoffeePhoto(
+                photoId = coffee.photoId,
+                title = coffee.title,
+                size = 96.dp,
+                loadPhoto = loadPhoto,
             )
-            Text(
-                modifier = Modifier.padding(
-                    top = 8.dp
-                ),
-                text = coffee.origin,
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = coffee.roaster,
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = stringResource(Res.string.rating_format, coffee.rating),
-                style = MaterialTheme.typography.titleMedium
-            )
+            Column {
+                Text(
+                    text = coffee.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    modifier = Modifier.padding(
+                        top = 8.dp
+                    ),
+                    text = coffee.origin,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = coffee.roaster,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(Res.string.rating_format, coffee.rating),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
         }
     }
 }

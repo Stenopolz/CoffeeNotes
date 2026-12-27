@@ -3,6 +3,7 @@ package ui.coffeedetailsscreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -46,6 +47,7 @@ import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 import ui.LoadingIndicator
+import ui.photo.CoffeePhoto
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,6 +120,19 @@ fun CoffeeDetailsScreen(
                 horizontal = 16.dp
             )
         ) {
+            item {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CoffeePhoto(
+                        photoId = displayedCoffee.photoId,
+                        title = displayedCoffee.title,
+                        size = 200.dp,
+                        loadPhoto = screenModel::loadPhoto,
+                    )
+                }
+            }
             stickyHeader {
                 CoffeeHeaderRow(displayedCoffee)
             }

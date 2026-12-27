@@ -1,5 +1,6 @@
 package ui.coffeedetailsscreen
 
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import ui.photo.loadPhoto
 
 class CoffeeDetailsScreenModel(
     private val coffeeId: Int,
@@ -39,6 +41,8 @@ class CoffeeDetailsScreenModel(
     fun getRecipes(): StateFlow<List<Recipe>> = recipeList
 
     fun getCoffee(): StateFlow<Coffee?> = displayedCoffee
+
+    suspend fun loadPhoto(photoId: Int): ImageBitmap? = repository.loadPhoto(photoId)
 
     fun onDeleteClick() {
         showDeleteConfirmationDialog.value = true
