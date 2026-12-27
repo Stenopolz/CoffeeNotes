@@ -61,3 +61,22 @@ internal val MIGRATION_1_2 = object : Migration(1, 2) {
         }
     }
 }
+
+/** Adds the full text search indexes and fills them from the existing rows. */
+internal val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(connection: SQLiteConnection) {
+        // The SQL has to match the schema that Room exports to schemas/3.json.
+        // Room itself creates the triggers that keep the indexes in sync, after the migration.
+        connection.createIndex(name = "coffee_fts", column = "title", contentTable = "coffee")
+        connection.createIndex(name = "roasters_fts", column = "name", contentTable = "roasters")
+        connection.createIndex(name = "countries_fts", column = "name", contentTable = "countries")
+    }
+
+    private fun SQLiteConnection.createIndex(name: String, column: String, contentTable: String) {
+        execSQL(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS `$name` USING FTS4(`$column` TEXT NOT NULL, " +
+                "tokenize=unicode61 `remove_diacritics=2`, content=`$contentTable`)"
+        )
+        execSQL("INSERT INTO `$name`(`$name`) VALUES ('rebuild')")
+    }
+}

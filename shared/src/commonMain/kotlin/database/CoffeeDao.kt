@@ -21,8 +21,14 @@ interface CoffeeDao {
     @Query("SELECT * FROM coffee_details ORDER BY id")
     suspend fun getAllCoffeeDetails(): List<CoffeeDetailsView>
 
-    @Query("SELECT * FROM coffee_details WHERE title LIKE '%' || :query || '%' OR country LIKE '%' || :query || '%' OR roaster LIKE '%' || :query || '%' ORDER BY id")
-    suspend fun searchCoffeeDetails(query: String): List<CoffeeDetailsView>
+    /** Finds the coffees with [word], one of the [searchWords], in the title, country or roaster. */
+    @Query(
+        "SELECT * FROM coffee_details WHERE id IN (SELECT rowid FROM coffee_fts WHERE coffee_fts MATCH :word) " +
+            "OR id IN (SELECT id FROM coffee WHERE countryId IN (SELECT rowid FROM countries_fts WHERE countries_fts MATCH :word)) " +
+            "OR id IN (SELECT id FROM coffee WHERE roasterId IN (SELECT rowid FROM roasters_fts WHERE roasters_fts MATCH :word)) " +
+            "ORDER BY id"
+    )
+    suspend fun searchCoffeeDetails(word: String): List<CoffeeDetailsView>
 
     @Query("DELETE FROM coffee WHERE id = :id")
     suspend fun deleteCoffeeById(id: Int)

@@ -84,11 +84,14 @@ private fun Editor(
     val isEditMode = coffee != null
 
     var title by rememberSaveable { mutableStateOf(coffee?.title ?: "") }
-    var origin by rememberSaveable { mutableStateOf(coffee?.origin ?: "") }
+    var origin by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(coffee?.origin ?: ""))
+    }
     var roaster by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(coffee?.roaster ?: ""))
     }
-    val roasterNames by screenModel.roasterNames.collectAsState()
+    val countrySuggestions by screenModel.countrySuggestions.collectAsState()
+    val roasterSuggestions by screenModel.roasterSuggestions.collectAsState()
     var rating by rememberSaveable { mutableStateOf(coffee?.rating?.toString() ?: "0") }
     val digitsPattern = remember { Regex("^\\d*\$") }
 
@@ -114,7 +117,7 @@ private fun Editor(
                     IconButton(
                         modifier = Modifier,
                         onClick = {
-                            screenModel.saveCoffee(title, origin, roaster.text, rating)
+                            screenModel.saveCoffee(title, origin.text, roaster.text, rating)
                         }
                     ) {
                         Icon(Icons.Filled.Save, contentDescription = stringResource(Res.string.save))
@@ -142,16 +145,23 @@ private fun Editor(
                 onValueChange = { title = it },
                 label = { Text(stringResource(Res.string.coffee_name)) }
             )
-            TextField(
-                modifier = Modifier.fillMaxWidth(),
+            SuggestionField(
                 value = origin,
-                onValueChange = { origin = it },
-                label = { Text(stringResource(Res.string.country_of_origin)) }
+                onValueChange = {
+                    origin = it
+                    screenModel.onCountryChange(it.text)
+                },
+                label = stringResource(Res.string.country_of_origin),
+                suggestions = countrySuggestions,
             )
-            RoasterField(
+            SuggestionField(
                 value = roaster,
-                onValueChange = { roaster = it },
-                roasterNames = roasterNames,
+                onValueChange = {
+                    roaster = it
+                    screenModel.onRoasterChange(it.text)
+                },
+                label = stringResource(Res.string.roaster_name),
+                suggestions = roasterSuggestions,
             )
             TextField(
                 modifier = Modifier.fillMaxWidth(),
@@ -172,14 +182,14 @@ private fun Editor(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RoasterField(
+private fun SuggestionField(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
-    roasterNames: List<String>,
+    label: String,
+    suggestions: List<String>,
 ) {
     // Opens only when the user types, not when an existing coffee is shown or the cursor moves
     var expanded by remember { mutableStateOf(false) }
-    val suggestions = remember(value.text, roasterNames) { suggestRoasters(value.text, roasterNames) }
     val showSuggestions = expanded && suggestions.isNotEmpty()
 
     ExposedDropdownMenuBox(
@@ -194,7 +204,7 @@ private fun RoasterField(
                 if (it.text != value.text) expanded = true
                 onValueChange(it)
             },
-            label = { Text(stringResource(Res.string.roaster_name)) }
+            label = { Text(label) }
         )
         ExposedDropdownMenu(
             expanded = showSuggestions,
