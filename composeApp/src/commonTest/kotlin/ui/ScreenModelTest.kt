@@ -220,8 +220,15 @@ class ScreenModelTest {
         model.onGalleryPhoto(PlatformFile("photo.jpg"))
         model.saveCoffee(title = "New", origin = "", roaster = "", rating = "7")
         advanceUntilIdle()
-        assertEquals(emptyList(), repository.addedCoffees)
         assertEquals(false, model.isPhotoProcessing.value)
+        // The photo is open now and waits to be cropped
+        model.saveCoffee(title = "New", origin = "", roaster = "", rating = "7")
+        advanceUntilIdle()
+        assertEquals(emptyList(), repository.addedCoffees)
+        model.onCropDismiss()
+        model.saveCoffee(title = "New", origin = "", roaster = "", rating = "7")
+        advanceUntilIdle()
+        assertEquals(1, repository.addedCoffees.size)
     }
 
     @Test

@@ -151,7 +151,8 @@ class CoffeeEditorScreenModel(
         rating: String,
     ) {
         val coffee = (editorState.value as? EditorState.Ready ?: return).item
-        if (saving || photoProcessing.value) return
+        // Without the photo that is being opened or cropped the coffee is not complete
+        if (saving || photoProcessing.value || openedPhoto.value != null) return
         saving = true
         val newPhotoJpeg = croppedPhoto.value?.jpeg
         val photoRemoved = storedPhotoRemoved.value
