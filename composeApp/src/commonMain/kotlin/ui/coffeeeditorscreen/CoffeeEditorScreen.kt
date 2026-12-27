@@ -53,9 +53,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import data.Coffee
+import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.cacheDir
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberCameraPickerLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.div
 import org.koin.core.parameter.parametersOf
 import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.*
@@ -231,9 +234,12 @@ private fun PhotoPicker(
     val newPhoto by screenModel.newPhoto.collectAsState()
     val isStoredPhotoRemoved by screenModel.isStoredPhotoRemoved.collectAsState()
     val photoId = storedPhotoId.takeUnless { isStoredPhotoRemoved }
+    // Always the same file, so it can be deleted by its path. On Android the launcher returns a content URI,
+    // which cannot be deleted, and the app may have been restarted while the camera was open.
+    val cameraFile = remember { FileKit.cacheDir / "camera_photo.jpg" }
     val camera = rememberCameraPickerLauncher(
         onError = { screenModel.onPickerError(Res.string.camera_error) },
-    ) { file -> file?.let(screenModel::onCameraPhoto) }
+    ) { file -> if (file != null) screenModel.onCameraPhoto(cameraFile) }
     val gallery = rememberFilePickerLauncher(
         type = FileKitType.Image,
         onError = { screenModel.onPickerError(Res.string.photo_error) },
@@ -254,7 +260,7 @@ private fun PhotoPicker(
         }
         // Wraps, because all three buttons do not fit next to each other on a narrow screen
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-            PhotoButton(Icons.Filled.PhotoCamera, stringResource(Res.string.camera), !isProcessing) { camera.launch() }
+            PhotoButton(Icons.Filled.PhotoCamera, stringResource(Res.string.camera), !isProcessing) { camera.launch(destinationFile = cameraFile) }
             PhotoButton(Icons.Filled.PhotoLibrary, stringResource(Res.string.gallery), !isProcessing) { gallery.launch() }
             if (newPhoto != null || photoId != null) {
                 PhotoButton(Icons.Filled.Delete, stringResource(Res.string.remove), !isProcessing) { screenModel.onPhotoRemove() }
