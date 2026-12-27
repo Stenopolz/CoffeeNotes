@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
@@ -25,16 +28,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -128,7 +135,13 @@ private fun MainContent(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             stickyHeader {
-                SearchBarRow(searchFieldState)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 16.dp)
+                ) {
+                    SearchField(searchFieldState)
+                }
             }
             items(coffeeList, key = { it.id }) { coffee ->
                 CoffeeRow(coffee, screenModel::loadPhoto) {
@@ -139,40 +152,46 @@ private fun MainContent(
     }
 }
 
+/**
+ * The list below is the search result, so the field never expands. The Material `SearchBar` does not fit here:
+ * it blocks the on-screen keyboard until it is expanded.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchBarRow(searchFieldState: TextFieldState) {
-    SearchBar(
+private fun SearchField(searchFieldState: TextFieldState) {
+    val label = stringResource(Res.string.search_coffee_placeholder)
+    val containerColor = SearchBarDefaults.colors().containerColor
+
+    TextField(
+        state = searchFieldState,
         modifier = Modifier
-            .padding(bottom = 16.dp)
-            .fillMaxWidth(),
-        shape = SearchBarDefaults.inputFieldShape,
-        inputField = {
-            SearchBarDefaults.InputField(
-                query = searchFieldState.text.toString(),
-                onQueryChange = {
-                    searchFieldState.edit { replace(0, length, it) }
-                },
-                onSearch = { /* No-op */ },
-                expanded = false,
-                onExpandedChange = { },
-                placeholder = { Text(stringResource(Res.string.search_coffee_placeholder)) },
-                trailingIcon = {
-                    if (searchFieldState.text.isNotEmpty()) {
-                        IconButton(
-                            onClick = {
-                                searchFieldState.clearText()
-                            }
-                        ) {
-                            Icon(Icons.Filled.Clear, contentDescription = stringResource(Res.string.clear))
-                        }
+            .fillMaxWidth()
+            .semantics { contentDescription = label },
+        placeholder = { Text(label) },
+        trailingIcon = {
+            if (searchFieldState.text.isNotEmpty()) {
+                IconButton(
+                    // Keeps the icon clear of the rounded end of the field
+                    modifier = Modifier.offset(x = (-4).dp),
+                    onClick = {
+                        searchFieldState.clearText()
                     }
+                ) {
+                    Icon(Icons.Filled.Clear, contentDescription = stringResource(Res.string.clear))
                 }
-            )
+            }
         },
-        expanded = false,
-        onExpandedChange = { /* No-op */ }
-    ) { /* No-op */ }
+        lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        shape = SearchBarDefaults.inputFieldShape,
+        colors = SearchBarDefaults.inputFieldColors(
+            focusedContainerColor = containerColor,
+            unfocusedContainerColor = containerColor,
+        ).copy(
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+    )
 }
 
 @Composable

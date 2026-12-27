@@ -28,18 +28,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import coffeenotes.composeapp.generated.resources.Res
 import coffeenotes.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(navigateBack: () -> Unit) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -53,7 +54,11 @@ fun SettingsScreen(navigateBack: () -> Unit) {
     }
 
     // Keep the user here until the import or export is finished
-    BackHandler(isLoading) { }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = isLoading,
+        onBackCompleted = { },
+    )
 
     Scaffold(
         snackbarHost = {
