@@ -1,5 +1,6 @@
 package ui.homescreen
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -135,9 +136,11 @@ private fun MainContent(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             stickyHeader {
+                // The background hides the cards that scroll under the field
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.background)
                         .padding(top = 8.dp, bottom = 16.dp)
                 ) {
                     SearchField(searchFieldState)
