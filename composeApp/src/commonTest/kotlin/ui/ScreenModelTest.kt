@@ -32,7 +32,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScreenModelTest {
@@ -243,6 +245,66 @@ class ScreenModelTest {
         model.onGalleryPhoto(PlatformFile("photo.jpg"))
         advanceUntilIdle()
         assertEquals(TestPhoto, model.photoToCrop.value)
+    }
+
+    @Test
+    fun coffeeEditorFindsChangedText() = runTest {
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository, photoProcessor = TestPhotoProcessor())
+        assertFalse(model.isTextChanged("Edited", "", "", "0"))
+        advanceUntilIdle()
+        assertFalse(model.isTextChanged("Coffee", "", "", "0"))
+        // An empty rating is saved as 0
+        assertFalse(model.isTextChanged("Coffee", "", "", ""))
+        assertTrue(model.isTextChanged("Edited", "", "", "0"))
+        assertTrue(model.isTextChanged("Coffee", "Kenya", "", "0"))
+        assertTrue(model.isTextChanged("Coffee", "", "Koppi", "0"))
+        assertTrue(model.isTextChanged("Coffee", "", "", "1"))
+    }
+
+    @Test
+    fun newCoffeeIsChangedWhenAnythingIsEntered() = runTest {
+        val model = CoffeeEditorScreenModel(coffeeId = null, repository = repository, photoProcessor = TestPhotoProcessor())
+        assertFalse(model.isTextChanged("", "", "", "0"))
+        assertTrue(model.isTextChanged("New", "", "", "0"))
+    }
+
+    @Test
+    fun pickedPhotoIsAnUnsavedChangeUntilItIsRemoved() = runTest {
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository, photoProcessor = TestPhotoProcessor())
+        advanceUntilIdle()
+        assertFalse(model.isPhotoChanged.value)
+        model.onGalleryPhoto(PlatformFile("photo.jpg"))
+        advanceUntilIdle()
+        model.onCropConfirm(CropArea(1f, 2f, 3f))
+        advanceUntilIdle()
+        assertTrue(model.isPhotoChanged.value)
+        // The coffee had no photo before, so nothing is left to save
+        model.onPhotoRemove()
+        advanceUntilIdle()
+        assertFalse(model.isPhotoChanged.value)
+    }
+
+    @Test
+    fun removedStoredPhotoIsAnUnsavedChange() = runTest {
+        val repository = TestRepository(listOf(coffee.copy(photoId = 4)), emptyList())
+        val model = CoffeeEditorScreenModel(coffeeId = 1, repository = repository, photoProcessor = TestPhotoProcessor())
+        advanceUntilIdle()
+        assertFalse(model.isPhotoChanged.value)
+        model.onPhotoRemove()
+        advanceUntilIdle()
+        assertTrue(model.isPhotoChanged.value)
+    }
+
+    @Test
+    fun recipeEditorFindsChanges() = runTest {
+        val existing = RecipeEditorScreenModel(coffeeId = 1, recipeId = 2, repository = repository)
+        val new = RecipeEditorScreenModel(coffeeId = 1, recipeId = null, repository = repository)
+        advanceUntilIdle()
+        assertFalse(existing.isChanged(90, 120, 1, "200", "15", "", 5))
+        assertTrue(existing.isChanged(90, 120, 1, "200", "15", "Sweet", 5))
+        assertTrue(existing.isChanged(91, 120, 1, "200", "15", "", 5))
+        assertFalse(new.isChanged(0, 0, 0, "", "", "", 0))
+        assertTrue(new.isChanged(0, 0, 0, "", "15", "", 0))
     }
 
     @Test

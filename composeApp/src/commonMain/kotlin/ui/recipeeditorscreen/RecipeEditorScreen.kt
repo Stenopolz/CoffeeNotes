@@ -68,6 +68,7 @@ import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
 import ui.EditorState
 import ui.LoadingIndicator
+import ui.UnsavedChangesGuard
 
 @Composable
 fun RecipeEditorScreen(
@@ -134,6 +135,34 @@ private fun Editor(
     var notes by rememberSaveable { mutableStateOf(recipe?.notes ?: "") }
     var rating by rememberSaveable { mutableStateOf(recipe?.rating?.toString() ?: "") }
     val digitsPattern = remember { Regex("^\\d*\$") }
+    val hasUnsavedChanges = screenModel.isChanged(
+        temperature = temperature.toIntOrNull() ?: 0,
+        totalTime = totalTime.toIntOrNull() ?: 0,
+        grindSize = grindSize.toIntOrNull() ?: 0,
+        waterAmount = waterAmount,
+        weight = coffeeWeight,
+        notes = notes,
+        rating = rating.toIntOrNull() ?: 0,
+    )
+    var showUnsavedChanges by rememberSaveable { mutableStateOf(false) }
+    val save = {
+        screenModel.saveRecipe(
+            temperature = temperature.toIntOrNull() ?: 0,
+            totalTime = totalTime.toIntOrNull() ?: 0,
+            grindSize = grindSize.toIntOrNull() ?: 0,
+            waterAmount = waterAmount,
+            weight = coffeeWeight,
+            notes = notes,
+            rating = rating.toIntOrNull() ?: 0,
+        )
+    }
+    UnsavedChangesGuard(
+        hasUnsavedChanges = hasUnsavedChanges,
+        isDialogShown = showUnsavedChanges,
+        onDialogShownChange = { showUnsavedChanges = it },
+        onSave = save,
+        navigateBack = navigateBack,
+    )
 
     Scaffold(
         snackbarHost = {
@@ -152,7 +181,7 @@ private fun Editor(
                 navigationIcon = {
                     IconButton(
                         onClick = {
-                            navigateBack()
+                            if (hasUnsavedChanges) showUnsavedChanges = true else navigateBack()
                         }
                     ) {
                         Icon(
@@ -164,17 +193,7 @@ private fun Editor(
                 actions = {
                     IconButton(
                         modifier = Modifier,
-                        onClick = {
-                            screenModel.saveRecipe(
-                                temperature = temperature.toIntOrNull() ?: 0,
-                                totalTime = totalTime.toIntOrNull() ?: 0,
-                                grindSize = grindSize.toIntOrNull() ?: 0,
-                                waterAmount = waterAmount,
-                                weight = coffeeWeight,
-                                notes = notes,
-                                rating = rating.toIntOrNull() ?: 0,
-                            )
-                        }
+                        onClick = save
                     ) {
                         Icon(
                             Icons.Filled.Save,

@@ -69,6 +69,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 import ui.EditorState
 import ui.LoadingIndicator
+import ui.UnsavedChangesGuard
 import ui.photo.CoffeePhoto
 import ui.photo.PhotoCropDialog
 
@@ -120,12 +121,26 @@ private fun Editor(
     val snackbarHostState = remember { SnackbarHostState() }
     val isPhotoProcessing by screenModel.isPhotoProcessing.collectAsStateWithLifecycle()
     val photoToCrop by screenModel.photoToCrop.collectAsStateWithLifecycle()
+    val isPhotoChanged by screenModel.isPhotoChanged.collectAsStateWithLifecycle()
+    val hasUnsavedChanges = isPhotoChanged || screenModel.isTextChanged(title, origin.text, roaster.text, rating)
+    var showUnsavedChanges by rememberSaveable { mutableStateOf(false) }
     val digitsPattern = remember { Regex("^\\d*\$") }
 
     LaunchedEffect(screenModel) {
         screenModel.messageEvents.collect { snackbarHostState.showSnackbar(getString(it)) }
     }
+    val save = { screenModel.saveCoffee(title, origin.text, roaster.text, rating) }
+    UnsavedChangesGuard(
+        hasUnsavedChanges = hasUnsavedChanges,
+        isDialogShown = showUnsavedChanges,
+        onDialogShownChange = { showUnsavedChanges = it },
+        onSave = save,
+        navigateBack = navigateBack,
+        isSaveEnabled = !isPhotoProcessing,
+    )
     photoToCrop?.let { photo ->
+        // The user may have asked to leave while the photo was being opened
+        LaunchedEffect(photo) { showUnsavedChanges = false }
         PhotoCropDialog(
             photo = photo,
             enabled = !isPhotoProcessing,
@@ -147,7 +162,7 @@ private fun Editor(
                 navigationIcon = {
                     IconButton(
                         onClick = {
-                            navigateBack()
+                            if (hasUnsavedChanges) showUnsavedChanges = true else navigateBack()
                         }
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
@@ -156,9 +171,7 @@ private fun Editor(
                 actions = {
                     IconButton(
                         enabled = !isPhotoProcessing,
-                        onClick = {
-                            screenModel.saveCoffee(title, origin.text, roaster.text, rating)
-                        }
+                        onClick = save
                     ) {
                         Icon(Icons.Filled.Save, contentDescription = stringResource(Res.string.save))
                     }
