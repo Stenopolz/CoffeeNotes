@@ -30,6 +30,17 @@ class RecipeEditorScreenModel(
     private val editorState = MutableStateFlow<EditorState<Recipe>>(EditorState.Loading)
     val state = editorState.asStateFlow()
 
+    private val newRecipe = Recipe(
+        coffeeId = coffeeId,
+        temperature = 0,
+        totalTimeSeconds = 0,
+        grindSize = 0,
+        waterAmountGrams = "",
+        weightGrams = "",
+        notes = "",
+        rating = 0,
+    )
+
     private val recipe: Recipe?
         get() = (editorState.value as? EditorState.Ready)?.item
 
@@ -46,6 +57,20 @@ class RecipeEditorScreenModel(
         }
     }
 
+    fun isChanged(
+        temperature: Int,
+        totalTime: Int,
+        grindSize: Int,
+        waterAmount: String,
+        weight: String,
+        notes: String,
+        rating: Int,
+    ): Boolean {
+        if (editorState.value == EditorState.Loading) return false
+        val recipe = recipe ?: newRecipe
+        return recipe.withInput(temperature, totalTime, grindSize, waterAmount, weight, notes, rating) != recipe
+    }
+
     fun saveRecipe(
         temperature: Int,
         totalTime: Int,
@@ -60,29 +85,12 @@ class RecipeEditorScreenModel(
             if (recipe != null) {
                 // Edit mode - update existing recipe
                 repository.updateRecipe(
-                    recipe = recipe.copy(
-                        temperature = temperature,
-                        totalTimeSeconds = totalTime,
-                        grindSize = grindSize,
-                        waterAmountGrams = waterAmount,
-                        weightGrams = weight,
-                        notes = notes,
-                        rating = rating,
-                    )
+                    recipe = recipe.withInput(temperature, totalTime, grindSize, waterAmount, weight, notes, rating)
                 )
             } else {
                 // Add mode - create new recipe
                 repository.addRecipe(
-                    recipe = Recipe(
-                        coffeeId = coffeeId,
-                        temperature = temperature,
-                        totalTimeSeconds = totalTime,
-                        grindSize = grindSize,
-                        waterAmountGrams = waterAmount,
-                        weightGrams = weight,
-                        notes = notes,
-                        rating = rating,
-                    )
+                    recipe = newRecipe.withInput(temperature, totalTime, grindSize, waterAmount, weight, notes, rating)
                 )
             }
 
@@ -122,5 +130,23 @@ class RecipeEditorScreenModel(
     }
 
     fun getShowDeleteConfirmationDialog(): StateFlow<Boolean> = showDeleteConfirmationDialog
+
+    private fun Recipe.withInput(
+        temperature: Int,
+        totalTime: Int,
+        grindSize: Int,
+        waterAmount: String,
+        weight: String,
+        notes: String,
+        rating: Int,
+    ) = copy(
+        temperature = temperature,
+        totalTimeSeconds = totalTime,
+        grindSize = grindSize,
+        waterAmountGrams = waterAmount,
+        weightGrams = weight,
+        notes = notes,
+        rating = rating,
+    )
 }
 

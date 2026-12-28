@@ -15,8 +15,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
@@ -60,6 +63,14 @@ class CoffeeEditorScreenModel(
     val photoToCrop = openedPhoto.asStateFlow()
     private val photoProcessing = MutableStateFlow(false)
     val isPhotoProcessing = photoProcessing.asStateFlow()
+
+    /** A photo that is still being opened counts too: the user has already picked it. */
+    val isPhotoChanged = combine(
+        editorState, croppedPhoto, storedPhotoRemoved, photoProcessing,
+    ) { state, newPhoto, isRemoved, isProcessing ->
+        val storedPhotoId = (state as? EditorState.Ready)?.item?.photoId
+        isProcessing || newPhoto != null || (isRemoved && storedPhotoId != null)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     private var photoJob: Job? = null
     private val messages = Channel<StringResource>(Channel.BUFFERED)
     val messageEvents = messages.receiveAsFlow()
@@ -144,6 +155,12 @@ class CoffeeEditorScreenModel(
         }
     }
 
+    /** Does not include the photo, see [isPhotoChanged]. */
+    fun isTextChanged(title: String, origin: String, roaster: String, rating: String): Boolean {
+        val coffee = (editorState.value as? EditorState.Ready ?: return false).item ?: newCoffee
+        return coffee.withText(title, origin, roaster, rating) != coffee
+    }
+
     fun saveCoffee(
         title: String,
         origin: String,
@@ -160,31 +177,31 @@ class CoffeeEditorScreenModel(
             if (coffee != null) {
                 // Edit mode - update existing coffee
                 repository.updateCoffee(
-                    coffee = coffee.copy(
-                        title = title,
-                        origin = origin,
-                        roaster = roaster,
-                        rating = rating.toIntOrNull() ?: 0,
-                        photoId = coffee.photoId.takeUnless { photoRemoved },
-                    ),
+                    coffee = coffee.withText(title, origin, roaster, rating)
+                        .copy(photoId = coffee.photoId.takeUnless { photoRemoved }),
                     newPhotoJpeg = newPhotoJpeg,
                 )
             } else {
                 // Add mode - create new coffee
                 repository.addCoffee(
-                    Coffee(
-                        id = 0,
-                        title = title,
-                        origin = origin,
-                        roaster = roaster,
-                        rating = rating.toIntOrNull() ?: 0,
-                    ),
+                    newCoffee.withText(title, origin, roaster, rating),
                     newPhotoJpeg = newPhotoJpeg,
                 )
             }
 
             backEvents.send(Unit)
         }
+    }
+
+    private fun Coffee.withText(title: String, origin: String, roaster: String, rating: String) = copy(
+        title = title,
+        origin = origin,
+        roaster = roaster,
+        rating = rating.toIntOrNull() ?: 0,
+    )
+
+    private companion object {
+        val newCoffee = Coffee(title = "", origin = "", roaster = "", rating = 0)
     }
 }
 
